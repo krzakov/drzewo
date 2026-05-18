@@ -1741,13 +1741,13 @@ const PersonDetail = ({ id, onSelect, selectedId, onBack, canBack }) => {
         )}
       </div>
 
+      {p.notes && <div className="pc-section"><div className="pc-note">{p.notes}</div></div>}
+
       {photoSrc && (
         <div className="pc-photo">
           <img src={photoSrc} alt={`Portret: ${p.firstName} ${p.lastName}`} loading="lazy"/>
         </div>
       )}
-
-      {p.notes && <div className="pc-section"><div className="pc-note">{p.notes}</div></div>}
 
       <AncestorGraph id={id} onSelect={onSelect}/>
 
