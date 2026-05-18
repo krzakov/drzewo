@@ -959,7 +959,7 @@
   .tl-legend .lg-era { width: 22px; height: 8px; border-radius: 2px; background: var(--paper-3); border: 1px solid var(--line); }
 
   /* === Stats === */
-  .stat-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+  .stat-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; }
   @media (max-width: 1200px) { .stat-grid { grid-template-columns: repeat(3, 1fr); } }
   @media (max-width: 760px)  { .stat-grid { grid-template-columns: repeat(2, 1fr); } }
   @media (max-width: 480px)  { .stat-grid { grid-template-columns: 1fr; } }
@@ -2926,15 +2926,20 @@ const Browse = ({ onSelect, selectedId }) => {
 /* ====================================================================
    STATS
    ==================================================================== */
-const BarChart = ({ data, valueKey, labelKey, color = "var(--warm)", height = 220 }) => {
+const BarChart = ({ data, valueKey, labelKey, color = "var(--warm)", height = 220, xLabel, yLabel }) => {
   if (!data?.length) return null;
-  const W = 520, padL = 36, padR = 12, padT = 12, padB = 28;
+  const W = 520;
+  const padL = yLabel ? 52 : 36;
+  const padR = 12;
+  const padT = 12;
+  const padB = xLabel ? 44 : 28;
   const innerW = W - padL - padR;
   const innerH = height - padT - padB;
   const max = Math.max(1, ...data.map(d => d[valueKey] || 0));
   const step = innerW / data.length;
   const barW = Math.min(46, step * 0.7);
   const ticks = 4;
+  const baseY = padT + innerH;
   return (
     <svg viewBox={`0 0 ${W} ${height}`} width="100%" height={height} preserveAspectRatio="xMidYMid meet" style={{overflow:"visible", fontFamily:"Inter, sans-serif"}}>
       {Array.from({length: ticks+1}).map((_,i) => {
@@ -2946,6 +2951,8 @@ const BarChart = ({ data, valueKey, labelKey, color = "var(--warm)", height = 22
           </g>
         );
       })}
+      <line x1={padL} y1={padT} x2={padL} y2={baseY} stroke="var(--line)" strokeWidth="1"/>
+      <line x1={padL} y1={baseY} x2={W-padR} y2={baseY} stroke="var(--line)" strokeWidth="1"/>
       {data.map((d, i) => {
         const v = d[valueKey] || 0;
         const bh = innerH * (v/max);
@@ -2959,6 +2966,8 @@ const BarChart = ({ data, valueKey, labelKey, color = "var(--warm)", height = 22
           </g>
         );
       })}
+      {xLabel && <text x={padL + innerW/2} y={height - 6} fontSize="11" fill="var(--ink-2)" textAnchor="middle" fontStyle="italic">{xLabel}</text>}
+      {yLabel && <text transform={`translate(14, ${padT + innerH/2}) rotate(-90)`} fontSize="11" fill="var(--ink-2)" textAnchor="middle" fontStyle="italic">{yLabel}</text>}
     </svg>
   );
 };
@@ -3024,6 +3033,47 @@ const Stats = ({ onSelect }) => {
   const topNamesM = nameCount("M");
   const topNamesF = nameCount("F");
 
+  // Wiek rodzica przy narodzinach dziecka (różnica pokoleniowa).
+  // Iterujemy po rodzinach: dla każdego dziecka liczymy child.birthYear − parent.birthYear
+  // osobno dla husband/wife. Filtrujemy rozsądny zakres [10, 70] — odsiewa błędne daty
+  // i przypadki, gdzie tylko rok jest znany, a parent.year ≈ child.year (off-by-error).
+  const parentAges = { M: [], F: [] };
+  Object.values(families).forEach(f => {
+    (f.children || []).forEach(cid => {
+      const cy = yearNum(individuals[cid]?.birth?.date);
+      if (cy == null) return;
+      [["husband", "M"], ["wife", "F"]].forEach(([role, g]) => {
+        const pid = f[role];
+        if (!pid) return;
+        const py = yearNum(individuals[pid]?.birth?.date);
+        if (py == null) return;
+        const age = cy - py;
+        if (age >= 10 && age <= 70) parentAges[g].push(age);
+      });
+    });
+  });
+  const meanOf = (xs) => xs.length ? xs.reduce((a,b)=>a+b,0) / xs.length : null;
+  const meanFather = meanOf(parentAges.M);
+  const meanMother = meanOf(parentAges.F);
+  const allParentAges = [...parentAges.M, ...parentAges.F];
+  const meanGen = meanOf(allParentAges);
+
+  // Wspólny zakres kubełków dla obu histogramów (5-letnie), żeby wykresy były porównywalne.
+  let histFather = [], histMother = [];
+  if (allParentAges.length) {
+    const minB = Math.floor(Math.min(...allParentAges) / 5) * 5;
+    const maxB = Math.floor(Math.max(...allParentAges) / 5) * 5;
+    const histogram = (ages) => {
+      const m = {};
+      ages.forEach(a => { const b = Math.floor(a / 5) * 5; m[b] = (m[b]||0) + 1; });
+      const out = [];
+      for (let b = minB; b <= maxB; b += 5) out.push({ label: `${b}–${b+4}`, count: m[b] || 0 });
+      return out;
+    };
+    histFather = histogram(parentAges.M);
+    histMother = histogram(parentAges.F);
+  }
+
   return (
     <div>
       <div className="stat-grid">
@@ -3052,20 +3102,48 @@ const Stats = ({ onSelect }) => {
           <div className="value">{avgKidsPerFamily ? avgKidsPerFamily.toFixed(1) : "—"}</div>
           <div className="hint">{famsWithKids.length} {famsWithKids.length===1?"rodzina":"rodzin"} · {totalKids} dzieci łącznie</div>
         </div>
+        <div className="stat-card moss">
+          <div className="label">Różnica pokoleniowa</div>
+          <div className="value">{meanGen != null ? Math.round(meanGen) : "—"}</div>
+          <div className="hint">lat — średni wiek rodzica przy narodzinach dziecka</div>
+        </div>
       </div>
 
       <div className="chart-grid" style={{gridTemplateColumns:"1fr 1fr 1fr", gridAutoFlow:"row dense"}}>
         <div className="panel">
           <h3 style={{padding:"18px 20px 0"}}>Urodzenia w kolejnych dekadach</h3>
           <div style={{padding:"0 14px 18px"}}>
-            <BarChart data={decadeData} valueKey="count" labelKey="decade" color="var(--warm)" height={240}/>
+            <BarChart data={decadeData} valueKey="count" labelKey="decade" color="var(--warm)" height={240} xLabel="dekada urodzenia" yLabel="liczba osób"/>
           </div>
         </div>
         <div className="panel">
           <h3 style={{padding:"18px 20px 0"}}>Liczebność pokoleń</h3>
           <div style={{padding:"0 14px 18px"}}>
-            <BarChart data={genData} valueKey="count" labelKey="gen" color="var(--cool)" height={240}/>
+            <BarChart data={genData} valueKey="count" labelKey="gen" color="var(--cool)" height={240} xLabel="pokolenie" yLabel="liczba osób"/>
           </div>
+        </div>
+        <div className="panel panel-pad" style={{gridColumn: "span 2"}}>
+          <h3 style={{marginBottom: 14}}>Wiek rodzica przy narodzinach dziecka</h3>
+          {allParentAges.length === 0 ? (
+            <div style={{fontSize: 12, color: "var(--ink-3)", fontStyle: "italic"}}>brak danych</div>
+          ) : (
+            <div className="names-cols">
+              <div>
+                <h4>
+                  <span style={{display:"inline-block", width:6, height:6, borderRadius:"50%", background:"var(--rose)", marginRight:6, verticalAlign:"middle"}}/>
+                  Matka · średnio {meanMother != null ? Math.round(meanMother) : "—"} lat
+                </h4>
+                <BarChart data={histMother} valueKey="count" labelKey="label" color="var(--rose)" height={200} xLabel="wiek matki (lata)" yLabel="liczba dzieci"/>
+              </div>
+              <div>
+                <h4>
+                  <span style={{display:"inline-block", width:6, height:6, borderRadius:"50%", background:"var(--cool)", marginRight:6, verticalAlign:"middle"}}/>
+                  Ojciec · średnio {meanFather != null ? Math.round(meanFather) : "—"} lat
+                </h4>
+                <BarChart data={histFather} valueKey="count" labelKey="label" color="var(--cool)" height={200} xLabel="wiek ojca (lata)" yLabel="liczba dzieci"/>
+              </div>
+            </div>
+          )}
         </div>
         <div className="panel panel-pad">
           <h3 style={{marginBottom: 14}}>Najpopularniejsze imiona</h3>
