@@ -3189,7 +3189,7 @@ const Stats = ({ onSelect }) => {
           <h3 style={{marginBottom: 14}}>Najdłuższe życia</h3>
           <div style={{display:"flex", flexDirection:"column", gap:8}}>
             {ages.map(({p, age}, i) => (
-              <button key={p.id} onClick={()=>onSelect(p.id)} style={{background:"var(--paper-2)", border:"1px solid var(--line)", borderRadius:10, padding:"10px 14px", display:"flex", alignItems:"baseline", gap:12, textAlign:"left"}}>
+              <button key={p.id} onClick={()=>onSelect(p.id)} style={{background:"var(--paper-2)", border:"1px solid var(--line)", borderRadius:10, padding:"10px 14px", display:"flex", alignItems:"center", gap:12, textAlign:"left"}}>
                 <div style={{fontFamily:"var(--serif)", fontSize:24, color:"var(--warm-ink)", width:36, textAlign:"center"}}>{age}</div>
                 <div style={{flex:1}}>
                   <div style={{fontFamily:"var(--serif)", fontSize:16, color:"var(--ink)"}}>{displayName(p)}</div>
