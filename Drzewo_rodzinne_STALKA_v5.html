@@ -808,7 +808,32 @@
   .tl-event .tl-body {
     padding: 0 0 4px 22px;
     border-left: 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
   }
+  .tl-event .tl-text-stack { flex: 1; min-width: 0; }
+  .tl-event .tl-photo {
+    flex: 0 0 auto;
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--paper);
+    border: 2px solid var(--line-2);
+    box-shadow: var(--shadow-sm);
+    margin-top: 2px;
+    cursor: pointer;
+    padding: 0;
+    transition: transform 120ms ease, box-shadow 120ms ease;
+  }
+  .tl-event .tl-photo:hover { transform: scale(1.04); box-shadow: var(--shadow-md); }
+  .tl-event .tl-photo:focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; }
+  .tl-event .tl-photo img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+  }
+  .tl-event.birth .tl-photo { border-color: oklch(0.55 0.10 145); }
+  .tl-event.death .tl-photo { border-color: var(--ink-2); }
+  .tl-event.marriage .tl-photo { border-color: var(--warm); }
   .tl-event .tl-kind {
     font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase;
     font-weight: 600;
@@ -2517,6 +2542,7 @@ const Timeline = ({ onSelect, filter, setFilter }) => {
                   {g.events.map((e, idx) => {
                     const person = individuals[e.personId];
                     const age = e.kind === "death" && person?.birth ? (e.year - yearNum(person.birth.date)) : null;
+                    const photoSrc = PHOTOS[e.personId]?.l2 || null;
                     return (
                       <div key={idx} className={`tl-event ${e.kind}`}>
                         <div className="tl-year">
@@ -2530,21 +2556,33 @@ const Timeline = ({ onSelect, filter, setFilter }) => {
                           </div>
                         </div>
                         <div className="tl-body">
-                          <div className="tl-kind">
-                            {e.kind === "birth" ? "Narodziny" : e.kind === "death" ? "Pożegnanie" : "Wydarzenie"}
-                          </div>
-                          <div className="tl-text">
-                            {e.kind === "birth"
-                              ? <>Urodził{person?.gender==="F"?"a":""} się{" "}</>
-                              : <>Zmarł{person?.gender==="F"?"a":""}{" "}</>}
-                            <a onClick={(ev)=>{ev.preventDefault(); onSelect(e.personId);}} href="#">{displayName(person)}</a>
-                          </div>
-                          <div className="tl-detail">
-                            {GENERATION[e.personId] && <span className="pill">pokolenie {GENERATION[e.personId]}</span>}
-                            {age != null && age > 0 && (
-                              <span className="pill">przeżył{person?.gender==="F"?"a":""} {age} {plurYears(age)}</span>
-                            )}
-                            {e.kind === "birth" && person?.maidenName && <span className="pill">z domu {person.maidenName}</span>}
+                          {photoSrc && (
+                            <button
+                              type="button"
+                              className="tl-photo"
+                              onClick={() => onSelect(e.personId)}
+                              aria-label={displayName(person)}
+                            >
+                              <img src={photoSrc} alt="" loading="lazy" />
+                            </button>
+                          )}
+                          <div className="tl-text-stack">
+                            <div className="tl-kind">
+                              {e.kind === "birth" ? "Narodziny" : e.kind === "death" ? "Pożegnanie" : "Wydarzenie"}
+                            </div>
+                            <div className="tl-text">
+                              {e.kind === "birth"
+                                ? <>Urodził{person?.gender==="F"?"a":""} się{" "}</>
+                                : <>Zmarł{person?.gender==="F"?"a":""}{" "}</>}
+                              <a onClick={(ev)=>{ev.preventDefault(); onSelect(e.personId);}} href="#">{displayName(person)}</a>
+                            </div>
+                            <div className="tl-detail">
+                              {GENERATION[e.personId] && <span className="pill">pokolenie {GENERATION[e.personId]}</span>}
+                              {age != null && age > 0 && (
+                                <span className="pill">przeżył{person?.gender==="F"?"a":""} {age} {plurYears(age)}</span>
+                              )}
+                              {e.kind === "birth" && person?.maidenName && <span className="pill">z domu {person.maidenName}</span>}
+                            </div>
                           </div>
                         </div>
                       </div>
