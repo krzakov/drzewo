@@ -2234,6 +2234,26 @@ const TreeSVG = ({ rootId, onSelect, selectedId, zoom, rounded }) => {
     return m;
   }, [layout]);
 
+  // Po wybraniu osoby (otwarciu karty) przewijamy kanwę tak, aby jej węzeł
+  // był widoczny i wycentrowany w tej części drzewa, którą widać obok
+  // panelu bocznego (sheet zasłania prawą krawędź). Jeśli osoba nie należy
+  // do bieżącego drzewa (inny rootId), nic nie robimy - efekt centrowania
+  // na korzeniu zadziała normalnie.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !selectedId) return;
+    const node = nodeById.get(selectedId);
+    if (!node) return;
+    const nodeCenterX = (pad + node.x + node.w / 2) * zoom;
+    const nodeCenterY = (pad + node.y + node.h / 2) * zoom;
+    const sheet = document.querySelector(".sheet.open");
+    const sheetW = sheet ? sheet.getBoundingClientRect().width : 0;
+    const visibleW = Math.max(160, canvas.clientWidth - sheetW);
+    const targetLeft = Math.max(0, nodeCenterX - visibleW / 2);
+    const targetTop = Math.max(0, nodeCenterY - canvas.clientHeight / 2);
+    canvas.scrollTo({ left: targetLeft, top: targetTop, behavior: "smooth" });
+  }, [selectedId, nodeById, zoom]);
+
   // Zbiór id w ścieżce od hovera do roota (po liniach pc + spouseOf).
   const pathSet = useMemo(() => {
     if (!hoverId) return null;
