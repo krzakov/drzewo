@@ -2994,8 +2994,17 @@ const Stats = ({ onSelect }) => {
   const ageAtDeath = all.filter(p => p.death && p.birth).map(p => ageAtDeathOrNow(p)).filter(a => a != null);
   const avgLifespan = ageAtDeath.length ? Math.round(ageAtDeath.reduce((a,b)=>a+b,0) / ageAtDeath.length) : "—";
 
-  // Most children
-  const childrenCounts = all.map(p => ({ p, count: getMarriages(p).reduce((s,m)=>s+m.children.length,0) })).filter(x => x.count > 0).sort((a,b)=>b.count-a.count).slice(0,5);
+  // Most children — per couple/family (avoids double-counting both spouses)
+  const childrenCounts = Object.values(families)
+    .filter(f => f.children && f.children.length > 0 && (f.husband || f.wife))
+    .map(f => ({
+      f,
+      husband: f.husband ? individuals[f.husband] : null,
+      wife: f.wife ? individuals[f.wife] : null,
+      count: f.children.length,
+    }))
+    .sort((a,b)=>b.count-a.count)
+    .slice(0,5);
 
   // Children per family — only families with children counted
   const famsWithKids = Object.values(families).filter(f => f.children && f.children.length > 0);
@@ -3115,15 +3124,17 @@ const Stats = ({ onSelect }) => {
         <div className="panel panel-pad">
           <h3 style={{marginBottom: 14}}>Najliczniejsze potomstwo</h3>
           <div style={{display:"flex", flexDirection:"column", gap:8}}>
-            {childrenCounts.map(({p, count}) => (
-              <button key={p.id} onClick={()=>onSelect(p.id)} style={{background:"var(--paper-2)", border:"1px solid var(--line)", borderRadius:10, padding:"10px 14px", display:"flex", alignItems:"baseline", gap:12, textAlign:"left"}}>
-                <div style={{fontFamily:"var(--serif)", fontSize:24, color:"var(--cool-ink)", width:36, textAlign:"center"}}>{count}</div>
-                <div style={{flex:1}}>
-                  <div style={{fontFamily:"var(--serif)", fontSize:16, color:"var(--ink)"}}>{displayName(p)}</div>
-                  <div style={{fontSize:11, color:"var(--ink-3)"}}>{lifespan(p)} · {count===1?"dziecko":count<5?"dzieci":"dzieci"}</div>
-                </div>
-              </button>
-            ))}
+            {childrenCounts.map(({f, husband, wife, count}) => {
+              const spouses = [husband, wife].filter(Boolean);
+              const target = (husband || wife)?.id;
+              const names = spouses.map(displayName).join(" & ");
+              return (
+                <button key={f.id} onClick={()=>target && onSelect(target)} style={{background:"var(--paper-2)", border:"1px solid var(--line)", borderRadius:10, padding:"10px 14px", display:"flex", alignItems:"center", gap:12, textAlign:"left"}}>
+                  <div style={{fontFamily:"var(--serif)", fontSize:24, color:"var(--cool-ink)", width:36, textAlign:"center"}}>{count}</div>
+                  <div style={{flex:1, fontFamily:"var(--serif)", fontSize:16, color:"var(--ink)"}}>{names}</div>
+                </button>
+              );
+            })}
           </div>
         </div>
         <div className="panel panel-pad">
