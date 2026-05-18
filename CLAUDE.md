@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A Polish-language genealogy web app for the **Stalka** family (`Drzewo rodzinne STALKA`). The active file is `Drzewo_rodzinne_STALKA_v5.html` — it holds the markup, styles, ~270 KB of family data, and the React app. `Drzewo_rodzinne_STALKA_v4.html` is legacy and should not be edited. A sibling folder `zdjecia/` ships portrait photos referenced by the app via relative paths (see "Portrait photos" below); the app is therefore no longer strictly single-file, but there is still no build system, no `package.json`, no tests, and no other source files.
+A Polish-language genealogy web app for the **Stalka** family (`Drzewo rodzinne STALKA`). The active file is `Drzewo_rodzinne_STALKA_v5.html` — it holds the markup, styles, ~270 KB of family data, and the React app. A sibling folder `zdjecia/` ships portrait photos referenced by the app via relative paths (see "Portrait photos" below); the app is therefore no longer strictly single-file, but there is still no build system, no `package.json`, no tests, and no other source files.
 
 UI strings are in Polish and the codebase will stay that way; preserve Polish text when editing.
 
@@ -113,7 +113,7 @@ Key pieces and why they exist:
 
 ## Editing tips specific to this layout
 
-- When using `Edit` on `Drzewo_rodzinne_STALKA_v4.html`, be aware that any string from the data line (line 1088) is likely to be ambiguous — match against the surrounding `<script>` tags or use `Read` against the app-script range (1097+) when targeting code edits.
+- When using `Edit` on `Drzewo_rodzinne_STALKA_v5.html`, be aware that any string from the data line (line 1252) is likely to be ambiguous — match against the surrounding `<script>` tags or use `Read` against the app-script range when targeting code edits.
 - The file uses 2-space indentation inside `<script id="app-script">`. Style block uses 2-space indentation as well.
 - The loading splash is removed at the very end of the script (`document.getElementById("loading").classList.add("hidden")`). If the page is "stuck on loading", the cause is almost always a JSX/Babel syntax error earlier in the script — check the browser console.
 
