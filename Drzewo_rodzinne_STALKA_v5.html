@@ -1236,6 +1236,20 @@ const PHOTOS = {
   I001: { l2: "zdjecia/janstalka_2.png" },
   I002: { l2: "zdjecia/annastalka_2.png" },
   I003: { l2: "zdjecia/leokadiasulima_2.jpg" },
+  I004: { l2: "zdjecia/eugeniuszstalko_2.jpg" },
+  I005: { l2: "zdjecia/janinakotynia_2.jpg" },
+  I006: { l2: "zdjecia/helenaroganowska_2.jpg" },
+  I007: { l2: "zdjecia/mariaportka_2.jpg" },
+  I008: { l2: "zdjecia/stanislawajastrzebska_2.jpg" },
+  I010: { l2: "zdjecia/anielazawadzka_2.jpg" },
+  I011: { l2: "zdjecia/wladyslawstalka_2.jpg" },
+  I016: { l2: "zdjecia/mariastalko_2.jpg" },
+  I079: { l2: "zdjecia/klemenskotynia_2.jpg" },
+  I108: { l2: "zdjecia/franciszekroganowski_2.jpg" },
+  I177: { l2: "zdjecia/jozefportka_2.jpg" },
+  I188: { l2: "zdjecia/adamjastrzebski_2.jpg" },
+  I216: { l2: "zdjecia/wincentyzawadzki_2.jpg" },
+  I218: { l2: "zdjecia/jadwigastalka_2.jpg" },
 };
 
 /* Zdjęcia ślubne — kluczem jest ID rodziny (F###). Pokazujemy w sekcji
@@ -2286,15 +2300,39 @@ const TreeSVG = ({ rootId, onSelect, selectedId, zoom, rounded }) => {
             const isSel = selectedId === n.id;
             const onPath = pathSet ? pathSet.has(n.id) : false;
             const c = colorFor(p, isSel);
-            const lines = n.lines && n.lines.length ? n.lines : [displayName(p) || ""];
             const boxW = n.w;
             const boxH = n.h;
+            const photoSrc = PHOTOS[n.id]?.l2 || null;
+            // Portret siedzi po lewej stronie wewnątrz karty. Kółko wpisuje
+            // się w wysokość karty (z marginesem), tekst dostaje resztę
+            // szerokości i jest wyśrodkowany w pozostałej przestrzeni.
+            const photoMargin = Math.max(3, Math.round(4 * CARD_SCALE));
+            const photoR = photoSrc ? (boxH - photoMargin * 2) / 2 : 0;
+            const photoCx = photoMargin + photoR;
+            const photoCy = boxH / 2;
+            const textGap = Math.max(4, Math.round(8 * CARD_SCALE));
+            const textLeft = photoSrc ? (photoCx + photoR + textGap) : 0;
+            const textRight = boxW - (photoSrc ? photoMargin : 0);
+            const textCenterX = (textLeft + textRight) / 2;
+            // Jeśli jest portret, rezerwujemy mniej miejsca na tekst — może
+            // być potrzebne ponowne łamanie nazwy. measureCard liczył lines
+            // dla pełnej szerokości karty.
+            const rawLines = n.lines && n.lines.length ? n.lines : [displayName(p) || ""];
+            let lines = rawLines;
+            if (photoSrc) {
+              const name = displayName(p) || "";
+              const innerW = Math.max(20, textRight - textLeft);
+              const oneLineW = measureText(name);
+              lines = oneLineW <= innerW ? [name] : wrapNameLines(name, innerW, 2);
+            }
             const nameBlockH = lines.length * NAME_LH;
             const totalTextH = nameBlockH + (n.dates ? DATES_LH + 4 : 0);
             const startY = (boxH - totalTextH) / 2 + NAME_LH * 0.78;
             const opacity = dim && !onPath ? 0.68 : 1;
             const strokeColor = onPath ? "oklch(0.55 0.16 45)" : c.stroke;
             const strokeW = (isSel || onPath) ? 2.2 : 1.4;
+            const clipId = photoSrc ? `portrait-clip-${n.id}` : null;
+            const ringW = Math.max(1, +(1.2 * CARD_SCALE).toFixed(2));
             return (
               <g key={`${n.id}-${i}`} transform={`translate(${n.x},${n.y})`}
                  className={`node-card ${isSel?"selected":""} ${onPath?"on-path":""}`}
@@ -2303,14 +2341,33 @@ const TreeSVG = ({ rootId, onSelect, selectedId, zoom, rounded }) => {
                  style={{opacity, transition:"opacity .18s"}}>
                 <rect width={boxW} height={boxH} rx={9} ry={9} fill={c.fill} stroke={strokeColor} strokeWidth={strokeW}
                       style={{transition:"stroke .18s, stroke-width .18s"}}/>
+                {photoSrc && (
+                  <g>
+                    <clipPath id={clipId}>
+                      <circle cx={photoCx} cy={photoCy} r={photoR - ringW}/>
+                    </clipPath>
+                    <circle cx={photoCx} cy={photoCy} r={photoR}
+                            fill="oklch(0.99 0.005 80)"
+                            stroke={strokeColor}
+                            strokeWidth={ringW}
+                            style={{transition:"stroke .18s"}}/>
+                    <image href={photoSrc}
+                           x={photoCx - (photoR - ringW)}
+                           y={photoCy - (photoR - ringW)}
+                           width={(photoR - ringW) * 2}
+                           height={(photoR - ringW) * 2}
+                           preserveAspectRatio="xMidYMid slice"
+                           clipPath={`url(#${clipId})`}/>
+                  </g>
+                )}
                 {lines.map((ln, j) => (
-                  <text key={j} x={boxW/2} y={startY + j*NAME_LH} textAnchor="middle"
+                  <text key={j} x={textCenterX} y={startY + j*NAME_LH} textAnchor="middle"
                         fontFamily='"Lora", Georgia, serif' fontSize={NAME_FONT} fontWeight="600" fill={c.text}>
                     {ln}
                   </text>
                 ))}
                 {n.dates && (
-                  <text x={boxW/2} y={startY + nameBlockH + 6} textAnchor="middle"
+                  <text x={textCenterX} y={startY + nameBlockH + 6} textAnchor="middle"
                         fontFamily='"Nunito Sans", sans-serif' fontSize={+(10.5 * CARD_SCALE).toFixed(2)} fill={c.text} opacity="0.72"
                         style={{fontVariantNumeric:"tabular-nums"}}>
                     {n.dates}
