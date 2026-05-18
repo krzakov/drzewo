@@ -2244,9 +2244,9 @@ const TreeSVG = ({ rootId, onSelect, selectedId, zoom, rounded }) => {
             const onPath = isEdgeOnPath(e);
             const baseStroke = e.kind === "couple" ? "oklch(0.62 0.08 30)" : "oklch(0.80 0.012 70)";
             const baseW = e.kind === "couple" ? 1.6 : 1.2;
-            const stroke = onPath ? "oklch(0.55 0.16 45)" : baseStroke;
-            const strokeW = onPath ? (e.kind === "couple" ? 2.4 : 2.2) : baseW;
-            const opacity = dim && !onPath ? 0.55 : 1;
+            const stroke = onPath ? "oklch(0.58 0.10 45)" : baseStroke;
+            const strokeW = onPath ? (e.kind === "couple" ? 2.0 : 1.8) : baseW;
+            const opacity = dim && !onPath ? 0.82 : 1;
             if (e.kind === "couple") {
               return (
                 <line key={i} x1={e.x1} y1={e.y1} x2={e.x2} y2={e.y2}
@@ -2328,9 +2328,9 @@ const TreeSVG = ({ rootId, onSelect, selectedId, zoom, rounded }) => {
             const nameBlockH = lines.length * NAME_LH;
             const totalTextH = nameBlockH + (n.dates ? DATES_LH + 4 : 0);
             const startY = (boxH - totalTextH) / 2 + NAME_LH * 0.78;
-            const opacity = dim && !onPath ? 0.68 : 1;
-            const strokeColor = onPath ? "oklch(0.55 0.16 45)" : c.stroke;
-            const strokeW = (isSel || onPath) ? 2.2 : 1.4;
+            const opacity = dim && !onPath ? 0.88 : 1;
+            const strokeColor = onPath ? "oklch(0.58 0.10 45)" : c.stroke;
+            const strokeW = isSel ? 2.2 : (onPath ? 1.8 : 1.4);
             const clipId = photoSrc ? `portrait-clip-${n.id}` : null;
             const ringW = Math.max(1, +(1.2 * CARD_SCALE).toFixed(2));
             return (
@@ -2338,6 +2338,7 @@ const TreeSVG = ({ rootId, onSelect, selectedId, zoom, rounded }) => {
                  className={`node-card ${isSel?"selected":""} ${onPath?"on-path":""}`}
                  onClick={()=>onSelect(n.id)}
                  onMouseEnter={()=>setHoverId(n.id)}
+                 onMouseLeave={()=>setHoverId(null)}
                  style={{opacity, transition:"opacity .18s"}}>
                 <rect width={boxW} height={boxH} rx={9} ry={9} fill={c.fill} stroke={strokeColor} strokeWidth={strokeW}
                       style={{transition:"stroke .18s, stroke-width .18s"}}/>
