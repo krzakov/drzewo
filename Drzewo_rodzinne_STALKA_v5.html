@@ -1716,8 +1716,12 @@ const AncestorGraph = ({ id, onSelect }) => {
     });
     cursor -= HORIZ_GAP; // ostatni gap usuwamy
     const subWidth = cursor - xStart;
-    // środek pudełka węzła to środek przedziału jego dzieci
-    const centerX = (placed[0].x + placed[0].width/2 + placed[placed.length-1].x + placed[placed.length-1].width/2) / 2;
+    // Środek pudełka węzła = środek linii pary rodziców (między ich WEWNĘTRZNYMI
+    // krawędziami), żeby stem schodził pionowo. Średnia środków kart dałaby
+    // przesunięcie o (w_R − w_L)/4 i mały Z-zakręt na linii do dziecka.
+    const innerLeft  = placed[0].x + placed[0].width;
+    const innerRight = placed[placed.length-1].x;
+    const centerX = (innerLeft + innerRight) / 2;
     const myX = centerX - myW/2;
     // węzeł sam może być węższy/szerszy od dzieci - bierzemy max
     const totalLeft = Math.min(xStart, myX);
@@ -1755,11 +1759,12 @@ const AncestorGraph = ({ id, onSelect }) => {
   const cxOf = (n) => PAD_X + n.x + n.width/2;
   const leftOf = (n) => PAD_X + n.x;
 
-  // Self na dole, wyśrodkowany pod rodzicami
+  // Self na dole, wyśrodkowany pod linią pary rodziców (między ich
+  // wewnętrznymi krawędziami) - tym samym X, którego używa stem.
   const selfW = boxWidthFor(id);
   const xSelfCenter = placedParents.length === 1
     ? cxOf(placedParents[0])
-    : (cxOf(placedParents[0]) + cxOf(placedParents[placedParents.length-1])) / 2;
+    : (leftOf(placedParents[0]) + placedParents[0].width + leftOf(placedParents[placedParents.length-1])) / 2;
   const ySelf = yOf(0);
 
   // Ścieżka pionowo-poziomo-pionowa od (px, py) w górę do (cx, cy) z prawdziwymi
