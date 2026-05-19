@@ -341,6 +341,13 @@
   .toolbar-spacer { flex: 1; }
   .zoom-readout { font-size: 11px; color: var(--ink-3); width: 38px; text-align: right; font-variant-numeric: tabular-nums; }
 
+  .tree-stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
   .tree-canvas {
     background:
       radial-gradient(circle at 50% 0, oklch(0.96 0.02 80 / 0.5), transparent 70%),
@@ -353,6 +360,23 @@
   }
   .tree-canvas svg { display: block; }
   .tree-canvas svg text { user-select: none; }
+  .tree-minimap {
+    position: absolute;
+    right: 14px;
+    bottom: 14px;
+    padding: 4px;
+    background: oklch(0.99 0.005 80 / 0.92);
+    border: 1px solid oklch(0.86 0.012 70);
+    border-radius: 8px;
+    box-shadow: 0 4px 12px oklch(0.20 0.02 50 / 0.12);
+    z-index: 6;
+    cursor: crosshair;
+    touch-action: none;
+    user-select: none;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+  .tree-minimap:hover { box-shadow: 0 6px 16px oklch(0.20 0.02 50 / 0.18); }
 
   .node-card {
     cursor: pointer;
@@ -496,13 +520,19 @@
     display: block; width: 100%; text-align: center;
   }
   .ancestor-graph svg { display: inline-block; vertical-align: top; max-width: 100%; height: auto; }
-  .ag-line { stroke: var(--line); stroke-width: 1.2; fill: none; }
+  /* Linie w grafie przodków - kolor i grubość dobrane tak, jak w głównym
+     drzewie (TreeSVG branch line), żeby oba widoki wyglądały spójnie. */
+  .ag-line { stroke: oklch(0.66 0.03 60); stroke-width: 1.4; fill: none;
+             stroke-linecap: round; stroke-linejoin: round; }
+  .ag-couple-line { stroke: oklch(0.62 0.08 30); stroke-width: 1.6; fill: none;
+                    stroke-linecap: round; }
+  .ag-junction { fill: oklch(0.66 0.03 60); }
   .ag-node {
     cursor: pointer;
     transition: filter .15s;
   }
   .ag-node.empty { cursor: default; }
-  .ag-node:not(.empty):hover rect { stroke: var(--warm); }
+  .ag-node:not(.empty):hover rect { stroke: oklch(0.55 0.13 50); }
   .ag-node rect {
     fill: var(--paper);
     stroke: var(--line);
@@ -513,9 +543,10 @@
     stroke: var(--line);
     stroke-dasharray: 3 3;
   }
-  .ag-node.f rect { fill: oklch(0.97 0.018 25); stroke: oklch(0.86 0.04 25); }
-  .ag-node.m rect { fill: oklch(0.96 0.018 240); stroke: oklch(0.86 0.03 240); }
-  .ag-node.self rect { stroke: var(--gold); stroke-width: 2; fill: var(--gold-soft); }
+  .ag-node.f rect { fill: oklch(0.97 0.018 25); stroke: oklch(0.78 0.06 25); }
+  .ag-node.m rect { fill: oklch(0.96 0.018 240); stroke: oklch(0.74 0.05 240); }
+  .ag-node.self rect { stroke: oklch(0.55 0.13 60); stroke-width: 2;
+                       fill: oklch(0.94 0.05 80); }
   .ag-name {
     font-family: var(--serif); font-size: 12px;
     fill: var(--ink); pointer-events: none;
@@ -1545,42 +1576,73 @@ const AncestorGraph = ({ id, onSelect }) => {
     : (cxOf(placedParents[0]) + cxOf(placedParents[placedParents.length-1])) / 2;
   const ySelf = yOf(0);
 
-  // Connectory - zaokrąglone w narożnikach
-  const lines = [];
-  const buildPath = (x1, y1, x2, y2) => {
-    const my = (y1 + y2) / 2;
-    const dx = x2 - x1;
-    const dy1 = my - y1, dy2 = y2 - my;
-    const r = Math.min(8, Math.abs(dx) / 2, dy1 / 2, dy2 / 2);
-    if (Math.abs(dx) < 0.5 || r < 1) {
-      return `M ${x1} ${y1} V ${my} H ${x2} V ${y2}`;
-    }
+  // Ścieżka pionowo-poziomo-pionowa od (px, py) w górę do (cx, cy) z prawdziwymi
+  // ćwierć-łukami w narożnikach (te same A-arce, których używa główne drzewo).
+  // Tu y rośnie w dół, więc "stem od rodzica DO dziecka" idzie z mniejszego py
+  // do większego cy.
+  const stemPath = (px, py, cx, cy) => {
+    const dx = cx - px;
+    const dy = cy - py;
+    if (dy <= 0.5) return `M ${px} ${py} L ${cx} ${cy}`;
+    if (Math.abs(dx) < 0.5) return `M ${px} ${py} L ${cx} ${cy}`;
     const sx = dx > 0 ? 1 : -1;
-    return [
-      `M ${x1} ${y1}`,
-      `L ${x1} ${my - r}`,
-      `Q ${x1} ${my} ${x1 + r*sx} ${my}`,
-      `L ${x2 - r*sx} ${my}`,
-      `Q ${x2} ${my} ${x2} ${my + r}`,
-      `L ${x2} ${y2}`,
-    ].join(" ");
+    const midY = py + dy / 2;
+    const r = Math.min(8, Math.abs(dx) / 2, dy / 2);
+    if (r < 1) return `M ${px} ${py} V ${midY} H ${cx} V ${cy}`;
+    const sweep = sx > 0 ? 1 : 0;
+    return `M ${px} ${py} L ${px} ${midY - r} A ${r} ${r} 0 0 ${sweep} ${px + r*sx} ${midY} L ${cx - r*sx} ${midY} A ${r} ${r} 0 0 ${sweep} ${cx} ${midY + r} L ${cx} ${cy}`;
   };
+
+  // Wspólny rodzinny ID pary - do rozpoznania nieformalnych związków.
+  const commonFamilyId = (idA, idB) => {
+    const a = individuals[idA], b = individuals[idB];
+    if (!a || !b) return null;
+    const aFids = a.spouseFamilies || [];
+    const bFids = new Set(b.spouseFamilies || []);
+    return aFids.find(f => bFids.has(f)) || null;
+  };
+
+  // Krawędzie: zamiast dwóch Z-ścieżek od ojca i matki, dla każdego dziecka
+  // mającego oboje rodziców emitujemy: linię małżeńską (dashed/dotted) między
+  // kartami rodziców + kropkę-junction na środku linii + jeden stem w dół do
+  // dziecka. Dzięki temu wizualnie zgrywa się to z głównym drzewem.
+  const edges = [];
+  const emitEdgesFromParents = (childX, childTop, parents) => {
+    const present = parents.filter(Boolean);
+    if (present.length === 0) return;
+    if (present.length === 1) {
+      const p = present[0];
+      edges.push({ kind: "stem",
+        px: cxOf(p), py: yOf(p.depth) + NH,
+        cx: childX, cy: childTop });
+      return;
+    }
+    // Dwoje rodziców: ojciec po lewej, matka po prawej (gwarancja layoutu).
+    const [leftP, rightP] = present[0].x <= present[1].x ? present : [present[1], present[0]];
+    const lineY  = yOf(leftP.depth) + NH/2;        // środek pionowy rzędu rodziców
+    const lineX1 = leftOf(leftP) + leftP.width;    // prawa krawędź lewej karty
+    const lineX2 = leftOf(rightP);                 // lewa krawędź prawej karty
+    const midX   = (lineX1 + lineX2) / 2;
+    const fid    = commonFamilyId(leftP.id, rightP.id);
+    edges.push({ kind: "couple", x1: lineX1, x2: lineX2, y: lineY, familyId: fid });
+    edges.push({ kind: "junction", x: midX, y: lineY });
+    // Stem startuje na linii pary (środek rzędu rodziców), nie pod kartami -
+    // przelatuje przez dolną krawędź "wewnątrz" gapu między kartami.
+    edges.push({ kind: "stem", px: midX, py: lineY, cx: childX, cy: childTop });
+  };
+
+  // Krawędzie wewnątrz drzewa przodków: dla każdego węzła n, krawędzie idą od
+  // jego rodziców (n.kids w naszej strukturze) DO n.
   const walk = (n) => {
     if (!n) return;
-    (n.kids || []).forEach(k => {
-      const x1 = cxOf(k), y1 = yOf(k.depth) + NH;
-      const x2 = cxOf(n), y2 = yOf(n.depth);
-      lines.push(buildPath(x1, y1, x2, y2));
-      walk(k);
-    });
+    const parents = (n.kids || []).filter(Boolean);
+    if (parents.length) emitEdgesFromParents(cxOf(n), yOf(n.depth), parents);
+    parents.forEach(walk);
   };
   placedParents.forEach(walk);
-  // od rodziców do self
-  placedParents.forEach(p => {
-    const x1 = cxOf(p), y1 = yOf(p.depth) + NH;
-    const x2 = xSelfCenter, y2 = ySelf;
-    lines.push(buildPath(x1, y1, x2, y2));
-  });
+  // Rodzice fokusu → self na dole. Self center to xSelfCenter (środek pomiędzy
+  // kartami rodziców), więc dla typowego przypadku stem schodzi pionowo.
+  emitEdgesFromParents(xSelfCenter, ySelf, placedParents);
 
   const renderNode = (pid, leftX, topY, isSelf=false, boxW=null) => {
     const p = individuals[pid];
@@ -1616,9 +1678,37 @@ const AncestorGraph = ({ id, onSelect }) => {
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet"
              width={W} height={H}
              style={{maxWidth: "100%", height: "auto"}}>
-          {lines.map((d, i) => <path key={i} className="ag-line" d={d}/>)}
+          <defs>
+            {/* Ten sam motyw poświaty co w głównym drzewie, tylko mniejszy. */}
+            <filter id="ag-self-glow" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur in="SourceAlpha" stdDeviation="2.2" result="blur"/>
+              <feFlood floodColor="oklch(0.70 0.16 60)" floodOpacity="0.75" result="color"/>
+              <feComposite in="color" in2="blur" operator="in" result="glow"/>
+              <feMerge>
+                <feMergeNode in="glow"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+          </defs>
+          {edges.map((e, i) => {
+            if (e.kind === "couple") {
+              const informal = e.familyId && INFORMAL_FAMILIES.has(e.familyId);
+              return (
+                <line key={`e-${i}`}
+                  x1={e.x1} y1={e.y} x2={e.x2} y2={e.y}
+                  className="ag-couple-line"
+                  strokeDasharray={informal ? "1.2 3.4" : "4 3"}/>
+              );
+            }
+            if (e.kind === "junction") {
+              return <circle key={`e-${i}`} cx={e.x} cy={e.y} r={2.4} className="ag-junction"/>;
+            }
+            return <path key={`e-${i}`} className="ag-line" d={stemPath(e.px, e.py, e.cx, e.cy)}/>;
+          })}
           {allAncestors.map(n => renderNode(n.id, leftOf(n), yOf(n.depth), false, n.width))}
-          {renderNode(id, xSelfCenter - selfW/2, ySelf, true, selfW)}
+          <g filter="url(#ag-self-glow)">
+            {renderNode(id, xSelfCenter - selfW/2, ySelf, true, selfW)}
+          </g>
         </svg>
       </div>
     </div>
@@ -1953,7 +2043,8 @@ const layoutDescendants = (rootId, visited, depth = 0, maxDepth = 99, parentId =
 
   const rootCard = measureCard(person);
   const marriages = getMarriages(person);
-  const spouses = marriages.map(m => m.spouse).filter(Boolean);
+  const marriagesWithSpouse = marriages.filter(m => m.spouse);
+  const spouses = marriagesWithSpouse.map(m => m.spouse);
   const spouseCards = spouses.map(measureCard);
   const allKids = marriages.flatMap(m => m.children);
   const childLayouts = allKids.map(c => layoutDescendants(c.id, visited, depth+1, maxDepth, rootId));
@@ -1979,7 +2070,7 @@ const layoutDescendants = (rootId, visited, depth = 0, maxDepth = 99, parentId =
     const sc = spouseCards[i];
     const sx = cursor + COUPLE_GAP;
     nodes.push({ id: sp.id, x: sx, y: 0, w: sc.w, h: rowH, lines: sc.lines, dates: sc.dates, isSpouse: true, depth, parentId: null, spouseOf: rootId });
-    edges.push({ x1: lastRightX, y1: rowH/2, x2: sx, y2: rowH/2, kind: "couple", a: rootId, b: sp.id });
+    edges.push({ x1: lastRightX, y1: rowH/2, x2: sx, y2: rowH/2, kind: "couple", a: rootId, b: sp.id, familyId: marriagesWithSpouse[i].family.id });
     cursor = sx + sc.w;
     lastRightX = cursor;
   });
@@ -1994,47 +2085,79 @@ const layoutDescendants = (rootId, visited, depth = 0, maxDepth = 99, parentId =
 
   let cursorX = (width - totalChildW)/2;
   let maxChildHeight = 0;
+  const placedKids = [];
   allKids.forEach((c, i) => {
     const cl = childLayouts[i];
     if (cl.width === 0) return;
     const sx = cursorX, sy = V_GAP;
     cl.nodes.forEach(n => nodes.push({ ...n, x: n.x + sx, y: n.y + sy }));
-    cl.edges.forEach(e => edges.push({
-      ...e,
-      x1: e.x1 + sx, y1: e.y1 + sy,
-      x2: e.x2 + sx, y2: e.y2 + sy,
-      // pola pc-path też trzeba przesunąć w układzie współrzędnych rodzica
-      ...(e.kind === "pc" ? {
-        parentX: e.parentX + sx,
-        topY:    e.topY    + sy,
-        midY:    e.midY    + sy,
-        childX:  e.childX  + sx,
-        bottomY: e.bottomY + sy,
-      } : {}),
-    }));
-    const childCenter = sx + cl.rootCenterX;
-    const midY = rowH + (V_GAP - rowH)/2;
-    // Linia do dziecka startuje z wnętrza karty rodzica (środek pionowy rzędu).
-    // - Bez małżonka: karta zasłania górę linii (linia "wyrasta" spod karty).
-    // - Z małżonkiem: y=środek pokrywa się z linią pary, X=coupleMidX leży
-    //   w przerwie między kartami, więc linia płynnie kontynuuje couple-line.
-    const topY = rowH / 2;
-    edges.push({
-      kind: "pc",
-      child: c.id,
-      parent: rootId,
-      parentHasSpouse: spouses.length > 0,
-      parentX: coupleMidX,
-      topY,
-      midY,
-      childX: childCenter,
-      bottomY: V_GAP,
-      // Pola dla kompatybilności z isEdgeOnPath i ewentualnymi narzędziami.
-      x1: coupleMidX, y1: topY, x2: childCenter, y2: V_GAP,
+    cl.edges.forEach(e => {
+      const shifted = {
+        ...e,
+        x1: e.x1 + sx, y1: e.y1 + sy,
+        x2: e.x2 + sx, y2: e.y2 + sy,
+      };
+      // przesuwamy też pola geometryczne specyficzne dla danego kindu
+      if (e.kind === "stem") {
+        shifted.x  = e.x  + sx;
+        shifted.y1 = e.y1 + sy;
+        shifted.y2 = e.y2 + sy;
+      } else if (e.kind === "branch") {
+        shifted.parentX = e.parentX + sx;
+        shifted.midY    = e.midY    + sy;
+        shifted.childX  = e.childX  + sx;
+        shifted.bottomY = e.bottomY + sy;
+      }
+      edges.push(shifted);
     });
+    const childCenter = sx + cl.rootCenterX;
+    placedKids.push({ id: c.id, childCenter });
     cursorX += cl.width + H_GAP;
     maxChildHeight = Math.max(maxChildHeight, cl.height);
   });
+
+  // Emit a single STEM (vertical line from parent to busbar Y) and one BRANCH
+  // (horizontal + drop) per child. The stem is shared by all siblings, so
+  // there is no overdraw on the long vertical segment. The junction dot at
+  // the couple line is rendered from the stem's start.
+  if (placedKids.length > 0) {
+    const midY = rowH + (V_GAP - rowH)/2;
+    const topY = rowH / 2;
+    const bottomY = V_GAP;
+    // Bierzemy najmniejszy NIEZEROWY |dx| - dziecko trafiające dokładnie pod
+    // środek pary (np. środkowe z trójki) ma dx≈0 i obsługuje je prosta gałąź
+    // bez zakrętu; gdybyśmy włączyli je do min(), wszystkie rodzeństwa
+    // dostałyby r=0 i przez to ostre rogi.
+    const dxs = placedKids.map(p => Math.abs(p.childCenter - coupleMidX));
+    const nonZeroDxs = dxs.filter(d => d > 0.5);
+    const familyMinAbsDx = nonZeroDxs.length ? Math.min(...nonZeroDxs) : 0;
+    edges.push({
+      kind: "stem",
+      parent: rootId,
+      parentHasSpouse: spouses.length > 0,
+      childIds: placedKids.map(p => p.id),
+      x: coupleMidX,
+      y1: topY,
+      y2: midY,
+      // bounding box dla narzędzi pomocniczych
+      x1: coupleMidX, x2: coupleMidX,
+    });
+    placedKids.forEach(({ id, childCenter }) => {
+      edges.push({
+        kind: "branch",
+        parent: rootId,
+        child: id,
+        parentHasSpouse: spouses.length > 0,
+        parentX: coupleMidX,
+        midY,
+        childX: childCenter,
+        bottomY,
+        familyMinAbsDx,
+        // bbox/legacy
+        x1: coupleMidX, y1: midY, x2: childCenter, y2: bottomY,
+      });
+    });
+  }
   const height = rowH + (allKids.length > 0 ? V_GAP - rowH + maxChildHeight : 0);
   return { width, height, nodes, edges, rootCenterX, rootW: rootCard.w, rowH };
 };
@@ -2074,43 +2197,129 @@ const equalizeRowHeights = (layout) => {
 
   // Skoryguj krawędzie:
   // - couple: y1 = y2 = top(rzędu) + maxH/2
-  // - pc:     topY = top(rzędu rodzica) + maxH(rzędu rodzica)
+  // - stem:   y1 = top(rzędu rodzica) + maxH/2 (środek karty / linia pary)
+  //           y2 = parentBottom + (childTop - parentBottom)/2
+  // - branch: midY = parentBottom + (childTop - parentBottom)/2
   //           bottomY = top(rzędu dziecka)
-  //           midY   = (topY + bottomY) / 2
   edges.forEach(e => {
     if (e.kind === "couple") {
       const a = byId.get(e.a) || byId.get(e.b);
       if (!a) return;
       const cy = a.y + rowMaxHForNode(a) / 2;
       e.y1 = cy; e.y2 = cy;
-    } else if (e.kind === "pc") {
+    } else if (e.kind === "stem") {
+      const parent = byId.get(e.parent);
+      if (!parent) return;
+      const parentRowH = rowMaxHForNode(parent);
+      const parentBottom = parent.y + parentRowH;
+      const firstChild = (e.childIds || []).map(cid => byId.get(cid)).find(Boolean);
+      const childTop = firstChild ? firstChild.y : e.y2;
+      e.y1 = parent.y + parentRowH / 2;
+      e.y2 = parentBottom + (childTop - parentBottom) / 2;
+    } else if (e.kind === "branch") {
       const parent = byId.get(e.parent);
       const child  = byId.get(e.child);
-      if (parent) {
-        // Start linii zawsze ze środka karty rodzica:
-        // - bez małżonka: karta zasłania górę linii (efekt "spod karty"),
-        // - z małżonkiem: pokrywa się z poziomą linią pary.
-        const parentRowH = rowMaxHForNode(parent);
-        const topY = parent.y + parentRowH / 2;
-        e.topY = topY;
-        e.y1   = topY;
-      }
-      if (child) {
-        e.bottomY = child.y;
-        e.y2      = child.y;
-      }
       if (parent && child) {
-        // Linia pozioma (zakręt) musi przechodzić w GAPIE między rzędami,
-        // a nie wewnątrz rzędu rodzica - dlatego liczona jest od dolnej
-        // krawędzi rzędu rodzica, niezależnie od tego, czy linia
-        // wychodzi z couple-line, czy z dolnej krawędzi karty.
         const parentBottom = parent.y + rowMaxHForNode(parent);
-        e.midY = parentBottom + (e.bottomY - parentBottom) / 2;
+        e.midY = parentBottom + (child.y - parentBottom) / 2;
+        e.bottomY = child.y;
+        e.y1 = e.midY;
+        e.y2 = child.y;
       }
     }
   });
 
   return layout;
+};
+
+/* Minimapa drzewa - sylwetka wszystkich kart + ramka aktualnego widoku.
+   Klik/przeciągnięcie przewija kanwę tak, aby wskazany punkt znalazł się
+   na środku widocznego obszaru. */
+const TreeMinimap = ({ layout, canvasRef, zoom, pad }) => {
+  const [viewport, setViewport] = useState({ x: 0, y: 0, w: 0, h: 0 });
+  const svgRef = useRef(null);
+  const svgW = layout.width + 2*pad;
+  const svgH = layout.height + 2*pad;
+  const MAX_W = 220;
+  const MAX_H = 140;
+  const scale = Math.min(MAX_W / Math.max(1, svgW), MAX_H / Math.max(1, svgH));
+  const drawW = Math.max(40, Math.round(svgW * scale));
+  const drawH = Math.max(30, Math.round(svgH * scale));
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const update = () => {
+      setViewport({
+        x: canvas.scrollLeft / zoom,
+        y: canvas.scrollTop / zoom,
+        w: canvas.clientWidth / zoom,
+        h: canvas.clientHeight / zoom,
+      });
+    };
+    update();
+    canvas.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      canvas.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [canvasRef, zoom, svgW, svgH, layout]);
+
+  const scrollToClient = (clientX, clientY) => {
+    const rect = svgRef.current?.getBoundingClientRect();
+    const canvas = canvasRef.current;
+    if (!rect || !canvas) return;
+    const fx = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+    const fy = Math.min(1, Math.max(0, (clientY - rect.top) / rect.height));
+    const targetX = fx * svgW * zoom;
+    const targetY = fy * svgH * zoom;
+    canvas.scrollTo({
+      left: Math.max(0, targetX - canvas.clientWidth / 2),
+      top:  Math.max(0, targetY - canvas.clientHeight / 2),
+      behavior: "auto",
+    });
+  };
+
+  const onPointerDown = (e) => {
+    e.preventDefault();
+    scrollToClient(e.clientX, e.clientY);
+    const onMove = (ev) => scrollToClient(ev.clientX, ev.clientY);
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  };
+
+  return (
+    <div className="tree-minimap" onPointerDown={onPointerDown}>
+      <svg ref={svgRef} width={drawW} height={drawH} viewBox={`0 0 ${svgW} ${svgH}`}
+           style={{display:"block"}}>
+        <rect x={0} y={0} width={svgW} height={svgH} fill="oklch(0.985 0.008 80)"/>
+        <g transform={`translate(${pad},${pad})`}>
+          {layout.nodes.map((n, i) => {
+            const p = individuals[n.id];
+            const fill = p?.gender === "F" ? "oklch(0.82 0.05 25)"
+              : p?.gender === "M" ? "oklch(0.82 0.05 240)"
+              : "oklch(0.85 0.02 70)";
+            return (
+              <rect key={i} x={n.x} y={n.y} width={n.w} height={n.h} rx={3} ry={3} fill={fill}/>
+            );
+          })}
+        </g>
+        <rect x={viewport.x} y={viewport.y} width={viewport.w} height={viewport.h}
+          fill="oklch(0.65 0.13 55 / 0.10)"
+          stroke="oklch(0.55 0.13 50)"
+          strokeWidth={2}
+          vectorEffect="non-scaling-stroke"
+          pointerEvents="none"/>
+      </svg>
+    </div>
+  );
 };
 
 const TreeSVG = ({ rootId, onSelect, selectedId, zoom, rounded }) => {
@@ -2203,64 +2412,183 @@ const TreeSVG = ({ rootId, onSelect, selectedId, zoom, rounded }) => {
     return { fill: "oklch(0.96 0.012 70)", stroke: "oklch(0.78 0.012 70)", text: "oklch(0.32 0.012 70)" };
   };
 
-  // Krawędź należy do podświetlonej ścieżki, jeśli kind=pc i child ∈ ścieżce, lub kind=couple a obaj partnerzy ∈ ścieżce.
+  // Krawędź należy do podświetlonej ścieżki, jeśli:
+  // - branch i child ∈ ścieżce,
+  // - stem i jakiekolwiek dziecko tego rodzica ∈ ścieżce,
+  // - couple i obaj partnerzy ∈ ścieżce.
   const isEdgeOnPath = (e) => {
     if (!pathSet) return false;
-    if (e.kind === "pc") return pathSet.has(e.child);
+    if (e.kind === "branch") return pathSet.has(e.child);
+    if (e.kind === "stem") return (e.childIds || []).some(cid => pathSet.has(cid));
     if (e.kind === "couple") return pathSet.has(e.a) && pathSet.has(e.b);
     return false;
   };
 
   const dim = pathSet != null;
 
+  // Grupujemy węzły po rzędach (Y), żeby pod spodem rysować delikatne tła
+  // pokoleniowe i etykietę "Gn" w gutterze. Pokolenie z GENERATION (globalne
+  // BFS od korzenia drzewa) jest stałe i niezależne od currentego widoku.
+  const rowList = useMemo(() => {
+    const m = new Map();
+    layout.nodes.forEach(n => {
+      const key = Math.round(n.y);
+      const gen = GENERATION[n.id];
+      let r = m.get(key);
+      if (!r) { r = { y: n.y, h: n.h, gen, depth: n.depth }; m.set(key, r); }
+      else { r.h = Math.max(r.h, n.h); if (gen && (!r.gen || gen < r.gen)) r.gen = gen; }
+    });
+    return Array.from(m.values()).sort((a,b) => a.y - b.y);
+  }, [layout]);
+
+  // Dla każdej couple-edge znajdujemy dwie KARTY, które wizualnie obejmują
+  // linię małżeńską (lewa kończy się na e.x1, prawa zaczyna na e.x2). Lookup
+  // po pozycji, nie po a/b, bo przy kilku małżeństwach jednej osoby a/b mogą
+  // semantycznie wskazywać karty nieprzylegające do tej konkretnej linii.
+  const coupleFrames = useMemo(() => {
+    const frames = [];
+    layout.edges.forEach(e => {
+      if (e.kind !== "couple") return;
+      let left = null, right = null;
+      for (const n of layout.nodes) {
+        if (Math.abs(n.y + n.h/2 - e.y1) > 1.5) continue;
+        if (!left  && Math.abs(n.x + n.w - e.x1) < 0.6) left  = n;
+        if (!right && Math.abs(n.x       - e.x2) < 0.6) right = n;
+        if (left && right) break;
+      }
+      if (left && right) frames.push({ left, right, familyId: e.familyId, a: e.a, b: e.b });
+    });
+    return frames;
+  }, [layout]);
+
   return (
-    <div className="tree-canvas" ref={canvasRef}>
+    <div className="tree-stage">
+      <div className="tree-canvas" ref={canvasRef}>
       <svg width={w*zoom} height={h*zoom} viewBox={`0 0 ${w} ${h}`} style={{display:"block"}}
            onMouseLeave={()=>setHoverId(null)}>
+        <defs>
+          {/* Ciepła poświata dla zaznaczonej karty - subtelny outer-glow. */}
+          <filter id="tree-selection-glow" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur in="SourceAlpha" stdDeviation="3.2" result="blur"/>
+            <feFlood floodColor="oklch(0.70 0.16 60)" floodOpacity="0.85" result="color"/>
+            <feComposite in="color" in2="blur" operator="in" result="glow"/>
+            <feMerge>
+              <feMergeNode in="glow"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+        </defs>
         <g transform={`translate(${pad},${pad})`}>
+          {/* Tła pokoleń - naprzemienne pasy o ledwo widocznej barwie.
+              Każdy pas obejmuje rząd kart razem z gapem do następnego rzędu;
+              pierwszy pas sięga do góry kanwy, ostatni do dołu. */}
+          {rowList.map((r, idx) => {
+            if (idx % 2 !== 0) return null;
+            const top = idx === 0 ? -pad : r.y;
+            const bottom = idx < rowList.length - 1 ? rowList[idx+1].y : (r.y + r.h + pad);
+            return (
+              <rect key={`band-${idx}`}
+                x={-pad} y={top}
+                width={w} height={bottom - top}
+                fill="oklch(0.96 0.018 70)" opacity="0.38"
+                pointerEvents="none"/>
+            );
+          })}
+          {/* Etykiety pokoleń w lewym gutterze (widoczne przy przewinięciu skrajnie w lewo). */}
+          {rowList.map((r, idx) => (
+            <text key={`gen-${idx}`}
+              x={-pad + 10} y={r.y + r.h/2 + 4}
+              fontFamily='"Nunito Sans", sans-serif'
+              fontSize="11" fontWeight="700"
+              fill="oklch(0.55 0.05 60)" opacity="0.55"
+              pointerEvents="none">
+              G{r.gen != null ? r.gen : (r.depth + 1)}
+            </text>
+          ))}
+          {/* Kapsuła małżeńska - ciepłe tło obejmujące obie karty pary.
+              Sygnalizuje "to jest jedna jednostka", ale pozostawia gap i linię
+              żeby zachować rozróżnienie formalne/nieformalne i wsparcie dla
+              wielokrotnych małżeństw. Rysowane PO pasach pokoleniowych, ale
+              PRZED krawędziami i kartami. */}
+          {coupleFrames.map((f, idx) => {
+            const padX = 6;
+            const padY = 5;
+            const x = f.left.x - padX;
+            const y = Math.min(f.left.y, f.right.y) - padY;
+            const r = f.right.x + f.right.w + padX;
+            const b = Math.max(f.left.y + f.left.h, f.right.y + f.right.h) + padY;
+            const onPath = pathSet && pathSet.has(f.a) && pathSet.has(f.b);
+            const isInformal = INFORMAL_FAMILIES.has(f.familyId);
+            const baseFill = isInformal ? "oklch(0.94 0.022 70)" : "oklch(0.93 0.038 60)";
+            const opacity = dim ? (onPath ? 0.78 : 0.32) : 0.55;
+            return (
+              <rect key={`couple-frame-${idx}`}
+                x={x} y={y} width={r - x} height={b - y}
+                rx={14} ry={14}
+                fill={baseFill}
+                opacity={opacity}
+                pointerEvents="none"
+                style={{transition:"opacity .18s"}}/>
+            );
+          })}
           {layout.edges.map((e, i) => {
             const onPath = isEdgeOnPath(e);
-            const baseStroke = e.kind === "couple" ? "oklch(0.62 0.08 30)" : "oklch(0.80 0.012 70)";
-            const baseW = e.kind === "couple" ? 1.6 : 1.2;
-            const stroke = onPath ? "oklch(0.58 0.10 45)" : baseStroke;
-            const strokeW = onPath ? (e.kind === "couple" ? 2.0 : 1.8) : baseW;
-            const opacity = dim && !onPath ? 0.82 : 1;
-            if (e.kind === "couple") {
+            const isCouple = e.kind === "couple";
+            const isInformalCouple = isCouple && INFORMAL_FAMILIES.has(e.familyId);
+            const baseStroke = isCouple ? "oklch(0.62 0.08 30)" : "oklch(0.66 0.03 60)";
+            const baseW = isCouple ? 1.6 : 1.4;
+            const stroke = onPath ? "oklch(0.55 0.13 50)" : baseStroke;
+            const strokeW = onPath ? (isCouple ? 2.1 : 2.0) : baseW;
+            // Mocniejsze ściszenie poza ścieżką - lineage powinno wyraźnie pop'ować.
+            const opacity = dim && !onPath ? 0.32 : 1;
+            if (isCouple) {
               return (
                 <line key={i} x1={e.x1} y1={e.y1} x2={e.x2} y2={e.y2}
                   stroke={stroke}
                   strokeWidth={strokeW}
                   strokeLinecap="round"
-                  strokeDasharray="4 3"
+                  strokeDasharray={isInformalCouple ? "1.2 3.4" : "4 3"}
                   opacity={opacity}
                   style={{transition:"stroke .18s, stroke-width .18s, opacity .18s"}}/>
               );
             }
-            // Krawędź parent → child: ostre kąty (3 segmenty) lub łuki w narożnikach.
-            const { parentX, topY, midY, childX, bottomY } = e;
+            if (e.kind === "stem") {
+              // Pionowa belka od rodzica (środek karty / linia pary) do poziomu busbara.
+              // Jeśli rodzic ma partnera, dodajemy kropkę w punkcie wyjścia - sygnał
+              // "te dzieci pochodzą z tego małżeństwa".
+              return (
+                <g key={i} opacity={opacity} style={{transition:"opacity .18s"}}>
+                  <line x1={e.x} y1={e.y1} x2={e.x} y2={e.y2}
+                    stroke={stroke}
+                    strokeWidth={strokeW}
+                    strokeLinecap="round"
+                    style={{transition:"stroke .18s, stroke-width .18s"}}/>
+                  {e.parentHasSpouse && (
+                    <circle cx={e.x} cy={e.y1} r={Math.max(2.2, strokeW + 0.8)}
+                      fill={stroke}
+                      style={{transition:"fill .18s"}}/>
+                  )}
+                </g>
+              );
+            }
+            // BRANCH: pozioma do childX + (opcjonalny łuk) + opad do dziecka.
+            const { parentX, midY, childX, bottomY, familyMinAbsDx } = e;
+            const dx = childX - parentX;
+            const sx = dx > 0 ? 1 : -1;
+            const dropH = bottomY - midY;
+            // Promień łuku jest jednolity dla całego rodzeństwa - bierzemy
+            // najmniejszy |dx| w rodzinie, aby wszystkie zakręty wyglądały
+            // jednakowo niezależnie od odległości danego dziecka.
+            const familyDx = (familyMinAbsDx != null ? familyMinAbsDx : Math.abs(dx));
+            const r = rounded ? Math.min(12, familyDx, dropH / 2) : 0;
             let d;
-            if (rounded) {
-              const dy1 = midY - topY;
-              const dy2 = bottomY - midY;
-              const dx = childX - parentX;
-              const r = Math.min(12, Math.abs(dx) / 2, dy1 / 2, dy2 / 2);
-              if (Math.abs(dx) < 0.5 || r < 1) {
-                d = `M ${parentX} ${topY} L ${parentX} ${midY} L ${childX} ${midY} L ${childX} ${bottomY}`;
-              } else {
-                const sx = dx > 0 ? 1 : -1;
-                // M topY → down to (midY - r), arc do (parentX + r*sx, midY),
-                // line do (childX - r*sx, midY), arc do (childX, midY + r), line do bottomY.
-                d = [
-                  `M ${parentX} ${topY}`,
-                  `L ${parentX} ${midY - r}`,
-                  `Q ${parentX} ${midY} ${parentX + r*sx} ${midY}`,
-                  `L ${childX - r*sx} ${midY}`,
-                  `Q ${childX} ${midY} ${childX} ${midY + r}`,
-                  `L ${childX} ${bottomY}`,
-                ].join(" ");
-              }
+            if (Math.abs(dx) < 0.5 || r < 1) {
+              d = `M ${parentX} ${midY} L ${childX} ${midY} L ${childX} ${bottomY}`;
             } else {
-              d = `M ${parentX} ${topY} L ${parentX} ${midY} L ${childX} ${midY} L ${childX} ${bottomY}`;
+              // Idziemy poziomo do (childX - r*sx, midY), prawdziwym ćwierć-łukiem
+              // do (childX, midY + r), a potem prosto w dół do bottomY.
+              const sweep = sx > 0 ? 1 : 0;
+              d = `M ${parentX} ${midY} L ${childX - r*sx} ${midY} A ${r} ${r} 0 0 ${sweep} ${childX} ${midY + r} L ${childX} ${bottomY}`;
             }
             return (
               <path key={i} d={d}
@@ -2306,14 +2634,15 @@ const TreeSVG = ({ rootId, onSelect, selectedId, zoom, rounded }) => {
             const nameBlockH = lines.length * NAME_LH;
             const totalTextH = nameBlockH + (n.dates ? DATES_LH + 4 : 0);
             const startY = (boxH - totalTextH) / 2 + NAME_LH * 0.78;
-            const opacity = dim && !onPath ? 0.88 : 1;
-            const strokeColor = onPath ? "oklch(0.58 0.10 45)" : c.stroke;
+            const opacity = dim && !onPath ? 0.5 : 1;
+            const strokeColor = onPath ? "oklch(0.55 0.13 50)" : c.stroke;
             const strokeW = isSel ? 2.2 : (onPath ? 1.8 : 1.4);
             const clipId = photoSrc ? `portrait-clip-${n.id}` : null;
             const ringW = Math.max(1, +(1.2 * CARD_SCALE).toFixed(2));
             return (
               <g key={`${n.id}-${i}`} transform={`translate(${n.x},${n.y})`}
                  className={`node-card ${isSel?"selected":""} ${onPath?"on-path":""}`}
+                 filter={isSel ? "url(#tree-selection-glow)" : undefined}
                  onClick={()=>onSelect(n.id)}
                  onMouseEnter={()=>setHoverId(n.id)}
                  onMouseLeave={()=>setHoverId(null)}
@@ -2363,6 +2692,8 @@ const TreeSVG = ({ rootId, onSelect, selectedId, zoom, rounded }) => {
           })}
         </g>
       </svg>
+      </div>
+      <TreeMinimap layout={layout} canvasRef={canvasRef} zoom={zoom} pad={pad}/>
     </div>
   );
 };
