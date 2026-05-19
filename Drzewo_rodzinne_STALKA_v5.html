@@ -717,6 +717,189 @@
     color: var(--ink-3); margin-top: 6px;
   }
 
+  /* === Gallery === */
+  .gallery-wrap { display: flex; flex-direction: column; gap: 14px; }
+  .gal-toolbar {
+    display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: center;
+    padding: 12px 18px;
+    background: var(--paper-2);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  .gal-toolbar .gal-stat {
+    font-size: 12px; color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .gal-toolbar .gal-stat strong {
+    font-family: var(--serif); font-size: 22px; color: var(--ink);
+    margin-right: 4px; font-weight: 600;
+  }
+  .gal-toolbar .gal-filter-group,
+  .gal-toolbar .gal-sort { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .gal-toolbar .gal-spacer { flex: 1; }
+  .gal-toolbar .gal-sort-lbl {
+    font-size: 10.5px; letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--ink-3); font-weight: 600; margin-right: 4px;
+  }
+
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 14px;
+  }
+  .gal-card {
+    background: #ffffff;
+    border: 1px solid oklch(0.84 0.014 70);
+    border-radius: 12px;
+    padding: 0;
+    cursor: pointer;
+    box-shadow: 0 1px 0 oklch(0.20 0.02 50 / 0.04), 0 2px 6px oklch(0.20 0.02 50 / 0.05);
+    transition: border-color .12s, box-shadow .12s, transform .08s;
+    text-align: left;
+    display: flex; flex-direction: column;
+    overflow: hidden;
+    font-family: var(--sans);
+  }
+  @supports not (color: oklch(0 0 0)) {
+    .gal-card { border-color: #cfc6b3; box-shadow: 0 1px 0 rgba(45,40,35,0.04), 0 2px 6px rgba(45,40,35,0.05); }
+  }
+  .gal-card:hover { border-color: var(--warm); box-shadow: var(--shadow-md); transform: translateY(-1px); }
+  .gal-card:active { transform: translateY(1px); }
+  .gal-card:focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; }
+
+  .gal-thumb {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    background: var(--paper);
+    border-bottom: 1px solid var(--line-2);
+  }
+  .gal-thumb img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+    transition: transform .25s ease;
+  }
+  .gal-card:hover .gal-thumb img { transform: scale(1.04); }
+
+  .gal-badge {
+    position: absolute;
+    font-family: var(--sans); font-size: 9.5px; letter-spacing: 0.12em;
+    text-transform: uppercase; font-weight: 600;
+    padding: 4px 7px; border-radius: 999px;
+    display: inline-flex; align-items: center; gap: 4px;
+    background: oklch(0.20 0.02 50 / 0.72);
+    color: oklch(0.985 0.008 80);
+    backdrop-filter: blur(2px);
+  }
+  @supports not (color: oklch(0 0 0)) {
+    .gal-badge { background: rgba(45,40,35,0.72); color: #fdfcf8; }
+  }
+  .gal-badge.gal-kind { top: 8px; left: 8px; }
+  .gal-badge.gal-gen  { top: 8px; right: 8px;
+    background: var(--warm); color: #fff; letter-spacing: 0.1em; }
+
+  .gal-cap { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 2px; }
+  .gal-title {
+    font-family: var(--serif); font-size: 15px; line-height: 1.2;
+    color: var(--ink);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .gal-card.wedding .gal-title { font-size: 14.5px; }
+  .gal-sub {
+    font-size: 11.5px; color: var(--ink-3); font-variant-numeric: tabular-nums;
+  }
+
+  /* === Lightbox === */
+  .lightbox {
+    position: fixed; inset: 0; z-index: 90;
+    background: oklch(0.16 0.012 50 / 0.82);
+    backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center;
+    padding: 40px 64px;
+    animation: lb-fade .15s ease-out;
+  }
+  @supports not (color: oklch(0 0 0)) {
+    .lightbox { background: rgba(28,24,20,0.82); }
+  }
+  @keyframes lb-fade {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+  .lb-stage {
+    background: var(--paper);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: var(--shadow-lg);
+    max-width: min(960px, 92vw);
+    max-height: 88vh;
+    display: flex; flex-direction: column;
+    border: 1px solid var(--line);
+  }
+  .lb-stage img {
+    display: block;
+    max-width: 100%;
+    max-height: calc(88vh - 110px);
+    object-fit: contain;
+    background: var(--paper-2);
+  }
+  .lb-caption {
+    padding: 14px 18px 16px;
+    border-top: 1px solid var(--line-2);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .lb-title {
+    font-family: var(--serif); font-size: 20px; color: var(--ink); line-height: 1.15;
+  }
+  .lb-sub {
+    font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .lb-sub .dot { width: 3px; height: 3px; border-radius: 50%; background: var(--ink-4); }
+  .lb-actions { margin-top: 6px; }
+  .lb-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 12px; border-radius: 999px;
+    background: var(--warm-soft); border: 1px solid var(--warm);
+    color: var(--warm-ink); font-size: 12.5px; font-weight: 600;
+    cursor: pointer; transition: background .12s, transform .08s;
+    font-family: var(--sans);
+  }
+  .lb-btn:hover { background: var(--warm); color: #fff; }
+  .lb-btn:active { transform: translateY(1px); }
+
+  .lb-nav, .lb-close {
+    position: absolute;
+    background: oklch(0.985 0.008 80 / 0.92);
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    width: 40px; height: 40px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--ink);
+    box-shadow: var(--shadow-md);
+    transition: background .12s, transform .08s;
+  }
+  @supports not (color: oklch(0 0 0)) {
+    .lb-nav, .lb-close { background: rgba(253,252,248,0.92); }
+  }
+  .lb-nav:hover, .lb-close:hover { background: var(--paper); border-color: var(--warm); color: var(--warm-ink); }
+  .lb-nav:active, .lb-close:active { transform: scale(0.96); }
+  .lb-nav.prev { left: 16px; top: 50%; transform: translateY(-50%); }
+  .lb-nav.next { right: 16px; top: 50%; transform: translateY(-50%); }
+  .lb-nav.prev:active { transform: translateY(-50%) scale(0.96); }
+  .lb-nav.next:active { transform: translateY(-50%) scale(0.96); }
+  .lb-close { top: 16px; right: 16px; }
+  .lb-counter {
+    position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+    font-size: 11.5px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: oklch(0.985 0.008 80 / 0.85);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+  @supports not (color: oklch(0 0 0)) {
+    .lb-counter { color: rgba(253,252,248,0.85); }
+  }
+
   /* === Timeline === */
   .tl-wrap { position: relative; }
 
@@ -1293,6 +1476,9 @@ const IconPerson = (p) => <Ic {...p} d={<><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4
 const IconZoomIn = (p) => <Ic {...p} d={<><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="M11 8v6"/><path d="M8 11h6"/></>} />;
 const IconZoomOut = (p) => <Ic {...p} d={<><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="M8 11h6"/></>} />;
 const IconChevronDown = (p) => <Ic {...p} d={<path d="m6 9 6 6 6-6"/>} />;
+const IconChevronLeft = (p) => <Ic {...p} d={<path d="m15 18-6-6 6-6"/>} />;
+const IconChevronRight = (p) => <Ic {...p} d={<path d="m9 18 6-6-6-6"/>} />;
+const IconCamera = (p) => <Ic {...p} d={<><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></>} />;
 
 /* ---------- Search ---------- */
 const SearchBox = ({ value, setValue, onPick }) => {
@@ -3200,6 +3386,224 @@ const Browse = ({ onSelect, selectedId }) => {
 };
 
 /* ====================================================================
+   GALLERY
+   ==================================================================== */
+const Gallery = ({ onSelect }) => {
+  const [kindF, setKindF] = useState("all");   // all | portrait | wedding
+  const [sortBy, setSortBy] = useState("gen"); // gen | year | name
+  const [lightboxIdx, setLightboxIdx] = useState(null);
+
+  /* Spłaszczone elementy galerii: portrety osób + zdjęcia ślubne rodzin.
+     "Rok" dla portretu = rok urodzenia; dla pary = wcześniejszy z dwóch
+     roczników urodzenia (brak osobnego pola "rok ślubu" w danych). */
+  const items = useMemo(() => {
+    const list = [];
+    for (const [pid, ph] of Object.entries(PHOTOS)) {
+      const src = ph?.l2;
+      if (!src) continue;
+      const p = individuals[pid];
+      if (!p) continue;
+      list.push({
+        key: `p:${pid}`,
+        kind: "portrait",
+        src,
+        personId: pid,
+        gen: GENERATION[pid] ?? Infinity,
+        year: yearNum(p.birth?.date) ?? Infinity,
+        name: fullName(p),
+        title: displayName(p),
+        subtitle: lifespan(p) || "daty nieznane",
+        alt: `Portret: ${fullName(p)}`,
+      });
+    }
+    for (const [fid, ph] of Object.entries(WEDDING_PHOTOS)) {
+      const src = ph?.l2;
+      if (!src) continue;
+      const f = families[fid];
+      if (!f) continue;
+      const h = f.husband ? individuals[f.husband] : null;
+      const w = f.wife ? individuals[f.wife] : null;
+      const refId = f.husband || f.wife;
+      const yH = yearNum(h?.birth?.date);
+      const yW = yearNum(w?.birth?.date);
+      const year = Math.min(yH ?? Infinity, yW ?? Infinity);
+      const informal = INFORMAL_FAMILIES.has(fid);
+      const title = h && w
+        ? `${h.firstName} × ${w.firstName} ${w.lastName || ""}`.trim()
+        : (h ? fullName(h) : (w ? fullName(w) : "Para"));
+      const altPair = h && w
+        ? `Zdjęcie ślubne: ${h.firstName} i ${w.firstName}`
+        : "Zdjęcie ślubne";
+      list.push({
+        key: `w:${fid}`,
+        kind: "wedding",
+        src,
+        familyId: fid,
+        husbandId: f.husband,
+        wifeId: f.wife,
+        gen: GENERATION[refId] ?? Infinity,
+        year,
+        name: title,
+        title,
+        subtitle: informal ? "Związek" : "Małżeństwo",
+        alt: altPair,
+      });
+    }
+    return list;
+  }, []);
+
+  const counts = useMemo(() => ({
+    all: items.length,
+    portrait: items.filter(it => it.kind === "portrait").length,
+    wedding: items.filter(it => it.kind === "wedding").length,
+  }), [items]);
+
+  const filtered = useMemo(() => {
+    const list = items.filter(it => kindF === "all" || it.kind === kindF);
+    const collator = new Intl.Collator("pl");
+    if (sortBy === "gen") {
+      list.sort((a, b) => (a.gen - b.gen) || (a.year - b.year) || collator.compare(a.name, b.name));
+    } else if (sortBy === "year") {
+      list.sort((a, b) => (a.year - b.year) || collator.compare(a.name, b.name));
+    } else {
+      list.sort((a, b) => collator.compare(a.name, b.name));
+    }
+    return list;
+  }, [items, kindF, sortBy]);
+
+  // Po zmianie filtra/sortowania nie ma sensu trzymać starego indeksu lightboxa.
+  useEffect(() => { setLightboxIdx(null); }, [kindF, sortBy]);
+
+  useEffect(() => {
+    if (lightboxIdx == null) return;
+    const onKey = (e) => {
+      if (e.key === "Escape") { e.preventDefault(); setLightboxIdx(null); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); setLightboxIdx(i => (i + 1) % filtered.length); }
+      else if (e.key === "ArrowLeft")  { e.preventDefault(); setLightboxIdx(i => (i - 1 + filtered.length) % filtered.length); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [lightboxIdx, filtered.length]);
+
+  const openPerson = (item) => {
+    const id = item.kind === "portrait" ? item.personId : (item.husbandId || item.wifeId);
+    if (id) onSelect(id);
+  };
+
+  const plurPhoto = (n) =>
+    n === 1 ? "zdjęcie" : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "zdjęcia" : "zdjęć");
+
+  return (
+    <div className="gallery-wrap">
+      <div className="gal-toolbar">
+        <div className="gal-stat">
+          <strong>{filtered.length}</strong> {plurPhoto(filtered.length)}
+        </div>
+        <div className="gal-filter-group">
+          {[
+            ["all",      "wszystkie",       counts.all],
+            ["portrait", "portrety",        counts.portrait],
+            ["wedding",  "zdjęcia ślubne",  counts.wedding],
+          ].map(([k, l, c]) => (
+            <button key={k} className={`filter-pill ${kindF===k?"on":""}`} onClick={()=>setKindF(k)}>
+              {l} <span style={{opacity:0.55}}>·{c}</span>
+            </button>
+          ))}
+        </div>
+        <div className="gal-spacer"/>
+        <div className="gal-sort">
+          <span className="gal-sort-lbl">Sortuj:</span>
+          {[
+            ["gen",  "po pokoleniu"],
+            ["year", "po roku"],
+            ["name", "alfabetycznie"],
+          ].map(([k, l]) => (
+            <button key={k} className={`filter-pill ${sortBy===k?"on":""}`} onClick={()=>setSortBy(k)}>{l}</button>
+          ))}
+        </div>
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="panel empty" style={{padding:"24px 22px"}}>Brak zdjęć w wybranym filtrze.</div>
+      ) : (
+        <div className="gallery-grid">
+          {filtered.map((item, i) => (
+            <button
+              key={item.key}
+              className={`gal-card ${item.kind}`}
+              onClick={() => setLightboxIdx(i)}
+              title={`Otwórz: ${item.title}`}
+            >
+              <div className="gal-thumb">
+                <img src={item.src} alt={item.alt} loading="lazy"/>
+                <span className="gal-badge gal-kind">
+                  {item.kind === "wedding" ? <IconHeart size={10}/> : <IconPerson size={10}/>}
+                  {item.kind === "wedding" ? "Ślub" : "Portret"}
+                </span>
+                {item.gen !== Infinity && <span className="gal-badge gal-gen">pok. {item.gen}</span>}
+              </div>
+              <div className="gal-cap">
+                <div className="gal-title">{item.title}</div>
+                <div className="gal-sub">{item.subtitle}</div>
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {lightboxIdx != null && filtered[lightboxIdx] && (
+        <Lightbox
+          item={filtered[lightboxIdx]}
+          index={lightboxIdx}
+          total={filtered.length}
+          onClose={() => setLightboxIdx(null)}
+          onPrev={() => setLightboxIdx((lightboxIdx - 1 + filtered.length) % filtered.length)}
+          onNext={() => setLightboxIdx((lightboxIdx + 1) % filtered.length)}
+          onOpenPerson={(it) => { openPerson(it); setLightboxIdx(null); }}
+        />
+      )}
+    </div>
+  );
+};
+
+const Lightbox = ({ item, index, total, onClose, onPrev, onNext, onOpenPerson }) => (
+  <div className="lightbox" onClick={onClose} role="dialog" aria-modal="true" aria-label="Podgląd zdjęcia">
+    <div className="lb-stage" onClick={(e) => e.stopPropagation()}>
+      <img src={item.src} alt={item.alt}/>
+      <div className="lb-caption">
+        <div className="lb-title">{item.title}</div>
+        <div className="lb-sub">
+          {item.subtitle}
+          {item.gen !== Infinity && <> <span className="dot"/> pok. {item.gen}</>}
+        </div>
+        <div className="lb-actions">
+          <button className="lb-btn" onClick={() => onOpenPerson(item)}>
+            <IconPerson size={12}/>
+            {item.kind === "wedding" ? "Otwórz kartę pary" : "Otwórz kartę osoby"}
+          </button>
+        </div>
+      </div>
+    </div>
+    {total > 1 && (
+      <>
+        <button className="lb-nav prev" onClick={(e) => { e.stopPropagation(); onPrev(); }}
+                aria-label="Poprzednie zdjęcie" title="Poprzednie (←)">
+          <IconChevronLeft size={20}/>
+        </button>
+        <button className="lb-nav next" onClick={(e) => { e.stopPropagation(); onNext(); }}
+                aria-label="Następne zdjęcie" title="Następne (→)">
+          <IconChevronRight size={20}/>
+        </button>
+      </>
+    )}
+    <button className="lb-close" onClick={onClose} aria-label="Zamknij (Esc)" title="Zamknij (Esc)">
+      <IconX size={16}/>
+    </button>
+    <div className="lb-counter">{index + 1} / {total}</div>
+  </div>
+);
+
+/* ====================================================================
    STATS
    ==================================================================== */
 const BarChart = ({ data, valueKey, labelKey, color = "var(--warm)", height = 220, xLabel, yLabel }) => {
@@ -3614,11 +4018,13 @@ function App() {
     return opts;
   }, []);
 
+  const galleryCount = Object.keys(PHOTOS).length + Object.keys(WEDDING_PHOTOS).length;
   const tabs = [
-    { id: "tree",   label: "Drzewo",     icon: IconTree },
-    { id: "browse", label: "Osoby",      icon: IconUsers, count: Object.keys(individuals).length },
-    { id: "tl",     label: "Oś czasu",   icon: IconClock },
-    { id: "stats",  label: "Statystyki", icon: IconChart },
+    { id: "tree",    label: "Drzewo",     icon: IconTree },
+    { id: "browse",  label: "Osoby",      icon: IconUsers, count: Object.keys(individuals).length },
+    { id: "gallery", label: "Galeria",    icon: IconCamera, count: galleryCount },
+    { id: "tl",      label: "Oś czasu",   icon: IconClock },
+    { id: "stats",   label: "Statystyki", icon: IconChart },
   ];
 
   return (
@@ -3676,6 +4082,10 @@ function App() {
 
         {tab === "browse" && (
           <Browse onSelect={goTo} selectedId={selectedId}/>
+        )}
+
+        {tab === "gallery" && (
+          <Gallery onSelect={goTo}/>
         )}
 
         {tab === "tl" && (
