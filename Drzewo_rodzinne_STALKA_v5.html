@@ -3544,6 +3544,62 @@ const Browse = ({ onSelect, selectedId }) => {
 };
 
 /* ====================================================================
+   CALENDAR — zakładka „cal", widok rocznic z dokładnością do dnia
+   oraz okrągłych rocznic rocznych (tylko-rok).
+   ==================================================================== */
+const Calendar = ({ onSelect }) => {
+  const now = useMemo(() => new Date(), []);
+  const todayYear  = now.getFullYear();
+  const todayMonth = now.getMonth() + 1; // 1..12
+  const todayDay   = now.getDate();
+
+  const [viewYear, setViewYear]   = useState(todayYear);
+  const [viewMonth, setViewMonth] = useState(todayMonth);
+
+  const goPrev = () => {
+    if (viewMonth === 1) { setViewMonth(12); setViewYear(viewYear - 1); }
+    else { setViewMonth(viewMonth - 1); }
+  };
+  const goNext = () => {
+    if (viewMonth === 12) { setViewMonth(1); setViewYear(viewYear + 1); }
+    else { setViewMonth(viewMonth + 1); }
+  };
+  const goToday = () => { setViewMonth(todayMonth); setViewYear(todayYear); };
+  const isAtToday = viewYear === todayYear && viewMonth === todayMonth;
+
+  return (
+    <div className="cal-root">
+      <div className="panel">
+        <div className="panel-head cal-toolbar">
+          <div className="cal-nav">
+            <button className="toolbar-btn" onClick={goPrev} aria-label="Poprzedni miesiąc">
+              <IconChevronLeft size={14}/>
+            </button>
+            <h2 className="cal-month-title">
+              {POLISH_MONTHS_NOMINATIVE[viewMonth - 1]} {viewYear}
+            </h2>
+            <button className="toolbar-btn" onClick={goNext} aria-label="Następny miesiąc">
+              <IconChevronRight size={14}/>
+            </button>
+          </div>
+          <button
+            className="toolbar-btn cal-today-btn"
+            onClick={goToday}
+            disabled={isAtToday}
+            title="Wróć do bieżącego miesiąca"
+          >
+            Dziś
+          </button>
+        </div>
+        <div className="cal-empty">
+          (lista wydarzeń pojawi się tu w następnym kroku)
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ====================================================================
    GALLERY
    ==================================================================== */
 const Gallery = ({ onSelect }) => {
@@ -4222,6 +4278,7 @@ function App() {
     { id: "tree",    label: "Drzewo",     icon: IconTree },
     { id: "browse",  label: "Osoby",      icon: IconUsers, count: Object.keys(individuals).length },
     { id: "gallery", label: "Galeria",    icon: IconCamera, count: galleryCount },
+    { id: "cal",     label: "Kalendarz",  icon: IconCalendar },
     { id: "tl",      label: "Oś czasu",   icon: IconClock },
     { id: "stats",   label: "Statystyki", icon: IconChart },
   ];
@@ -4285,6 +4342,10 @@ function App() {
 
         {tab === "gallery" && (
           <Gallery onSelect={goTo}/>
+        )}
+
+        {tab === "cal" && (
+          <Calendar onSelect={goTo}/>
         )}
 
         {tab === "tl" && (
