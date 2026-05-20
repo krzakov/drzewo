@@ -3363,6 +3363,65 @@ const formatDate = (d) => {
   return `${parseInt(m[3],10)} ${months[parseInt(m[2],10)-1]}`;
 };
 
+const POLISH_MONTHS_NOMINATIVE = [
+  "styczeń","luty","marzec","kwiecień","maj","czerwiec",
+  "lipiec","sierpień","wrzesień","październik","listopad","grudzień"
+];
+
+/* ====================================================================
+   CALENDAR helpers — używane przez komponent Calendar (zakładka „cal")
+   ==================================================================== */
+
+// Filtr: czy n-letnia rocznica trafia do YearOnlySection (sekcja roczna).
+const isRoundAnniversary = (n) => n > 0 && n % 5 === 0;
+
+// Klasyfikacja tieru badge'a okrągłej rocznicy. null = nie pokazuj badge'a.
+// Tier 100: 100, 125, 150, 175 (kolejne ×25 i ×100), oraz każda ×125.
+// Tier 50:  50, 250, 350 ... (×50 ale nie ×100/×125).
+// Tier 25:  25, 75, 175 (już złapane wyżej, więc tu praktycznie 25/75).
+// Tier 5:   5, 10, 15, 20, 30, 35, 40, 45, 55, ...
+const anniversaryTier = (n) => {
+  if (n <= 0) return null;
+  if (n % 100 === 0 || n % 125 === 0) return "100";
+  if (n % 50 === 0)  return "50";
+  if (n % 25 === 0)  return "25";
+  if (n % 5 === 0)   return "5";
+  return null;
+};
+
+// Zbuduj listę wydarzeń kalendarzowych. Precision "day" = mamy YYYY-MM-DD,
+// precision "year" = mamy tylko YYYY. Każde wydarzenie ma kind: birth | death.
+const buildCalendarEvents = () => {
+  const out = [];
+  Object.values(individuals).forEach(p => {
+    const push = (kind, dateStr) => {
+      if (!dateStr) return;
+      const full = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (full) {
+        out.push({
+          kind, personId: p.id, person: p, precision: "day",
+          year:  parseInt(full[1], 10),
+          month: parseInt(full[2], 10),
+          day:   parseInt(full[3], 10),
+          fullDate: dateStr,
+        });
+        return;
+      }
+      const yearOnly = dateStr.match(/^(\d{4})$/);
+      if (yearOnly) {
+        out.push({
+          kind, personId: p.id, person: p, precision: "year",
+          year: parseInt(yearOnly[1], 10),
+          month: null, day: null, fullDate: null,
+        });
+      }
+    };
+    push("birth", p.birth?.date);
+    push("death", p.death?.date);
+  });
+  return out;
+};
+
 /* ====================================================================
    BROWSE (galeria osób z filtrami)
    ==================================================================== */
