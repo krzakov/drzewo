@@ -1632,6 +1632,15 @@
   @media (prefers-reduced-motion: no-preference) {
     .cal-strip-day--has-events:hover .cal-strip-num { color: var(--warm-ink); }
   }
+  @media (prefers-reduced-motion: no-preference) {
+    .cal-event-row--flash {
+      animation: cal-flash 1.2s ease forwards;
+    }
+    @keyframes cal-flash {
+      0%   { background: var(--warm-soft); }
+      100% { background: transparent; }
+    }
+  }
 </style>
 </head>
 <body>
@@ -4152,6 +4161,17 @@ const Calendar = ({ onSelect }) => {
     [monthEvents, isAtToday, todayDay]
   );
 
+  const flashDay = React.useCallback((day) => {
+    const row = document.querySelector(`[data-cal-day="${day}"]`);
+    if (!row) return;
+    row.scrollIntoView({ block: "center", behavior: "smooth" });
+    row.classList.remove("cal-event-row--flash");
+    void row.offsetWidth; // force reflow
+    row.classList.add("cal-event-row--flash");
+    const timer = setTimeout(() => row.classList.remove("cal-event-row--flash"), 1300);
+    return () => clearTimeout(timer);
+  }, []);
+
   return (
     <div className="cal-root">
       <MonthHeader
@@ -4181,7 +4201,7 @@ const Calendar = ({ onSelect }) => {
           monthEvents={monthEvents}
           isAtToday={isAtToday}
           todayDay={todayDay}
-          onDayClick={() => {}}
+          onDayClick={flashDay}
         />
       )}
 
@@ -4318,6 +4338,7 @@ const EventRow = ({ event, isToday, onSelect }) => {
       className={`cal-event-row ${isToday ? "cal-event-row--today" : ""}`}
       role="button"
       tabIndex={0}
+      data-cal-day={day}
       onClick={() => onSelect(person.id)}
       onKeyDown={(ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); onSelect(person.id); } }}
     >
