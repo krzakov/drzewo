@@ -3639,9 +3639,21 @@ const Calendar = ({ onSelect }) => {
       />
 
       <YearOnlySection events={yearOnlyEvents} viewYear={viewYear} onSelect={onSelect}/>
+
+      {monthEvents.length === 0 && yearOnlyEvents.length === 0 && (
+        <CalendarEmpty viewMonth={viewMonth} viewYear={viewYear}/>
+      )}
     </div>
   );
 };
+
+const CalendarEmpty = ({ viewMonth, viewYear }) => (
+  <div className="panel cal-empty-panel">
+    <p className="cal-empty">
+      W <strong>{POLISH_MONTHS_NOMINATIVE[viewMonth - 1]} {viewYear}</strong> nie odnotowano żadnej rocznicy z dokładnością do dnia ani okrągłej rocznicy rocznej. Spróbuj innego miesiąca lub roku.
+    </p>
+  </div>
+);
 
 const TodayCard = ({ events, todayDay, todayMonth, onSelect }) => {
   const monthName = ["stycznia","lutego","marca","kwietnia","maja","czerwca","lipca","sierpnia","września","października","listopada","grudnia"][todayMonth - 1];
