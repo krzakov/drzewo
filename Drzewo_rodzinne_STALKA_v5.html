@@ -1565,16 +1565,34 @@ const lifespan = (p) => {
   if (d) return `zm. ${d}`;
   return "";
 };
+const parseYMD = (s) => {
+  if (!s) return null;
+  const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  return { y: +m[1], m: +m[2], d: +m[3] };
+};
+const fullAgeBetween = (birth, ref) => {
+  let age = ref.y - birth.y;
+  if (ref.m < birth.m || (ref.m === birth.m && ref.d < birth.d)) age--;
+  return age;
+};
 const ageAtDeathOrNow = (p) => {
   if (!p || !p.birth) return null;
-  const b = yearNum(p.birth.date);
-  if (b == null) return null;
+  const bY = yearNum(p.birth.date);
+  if (bY == null) return null;
+  const bFull = parseYMD(p.birth.date);
   if (p.death) {
-    const d = yearNum(p.death.date);
-    if (d == null) return null;
-    return d - b;
+    const dY = yearNum(p.death.date);
+    if (dY == null) return null;
+    const dFull = parseYMD(p.death.date);
+    if (bFull && dFull) return fullAgeBetween(bFull, dFull);
+    return dY - bY;
   }
-  return new Date().getFullYear() - b;
+  if (bFull) {
+    const now = new Date();
+    return fullAgeBetween(bFull, { y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate() });
+  }
+  return new Date().getFullYear() - bY;
 };
 const byBirth = (a, b) => {
   const ay = a.birth ? (yearNum(a.birth.date) ?? 9999) : 9999;
