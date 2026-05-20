@@ -1369,18 +1369,24 @@
 
   /* === Calendar (zakładka „cal") === */
   .cal-root { display: flex; flex-direction: column; gap: 12px; }
-  .cal-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .cal-nav { display: flex; align-items: center; gap: 10px; }
+  .cal-toolbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-bottom: 4px; }
+  .cal-month-block { display: flex; flex-direction: column; gap: 3px; }
   .cal-month-title {
     margin: 0;
     font-family: var(--serif);
     font-weight: 600;
-    font-size: 18px;
+    font-size: 32px;
+    line-height: 1.1;
     color: var(--ink);
-    min-width: 180px;
-    text-align: center;
     font-variant-numeric: tabular-nums;
   }
+  .cal-month-subtitle {
+    font-family: var(--sans);
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+  .cal-nav { display: flex; align-items: center; gap: 6px; padding-top: 6px; }
+  .cal-nav-sep { width: 1px; height: 14px; background: var(--line); }
   .cal-today-btn { font-weight: 600; }
   .cal-today-btn:disabled { opacity: 0.4; cursor: default; }
 
@@ -3713,6 +3719,43 @@ const Browse = ({ onSelect, selectedId }) => {
    CALENDAR — zakładka „cal", widok rocznic z dokładnością do dnia
    oraz okrągłych rocznic rocznych (tylko-rok).
    ==================================================================== */
+const MonthHeader = ({ viewMonth, viewYear, monthEvents, yearOnlyEvents, isAtToday, onPrev, onNext, onToday }) => {
+  const total = monthEvents.length + yearOnlyEvents.length;
+  const roundCount = monthEvents.filter(e => ["100","50","25"].includes(anniversaryTier(e.yearsAgo))).length
+    + yearOnlyEvents.filter(e => ["100","50","25"].includes(anniversaryTier(e.yearsAgo))).length;
+  const subtitle = total === 0
+    ? "Brak wydarzeń w tym miesiącu"
+    : `${total} ${total === 1 ? "wydarzenie" : (total < 5 ? "wydarzenia" : "wydarzeń")}${roundCount > 0 ? ` · ${roundCount} okrągł${roundCount === 1 ? "a rocznica" : (roundCount < 5 ? "e rocznice" : "ych rocznic")}` : ""}`;
+  return (
+    <div className="panel">
+      <div className="panel-head cal-toolbar">
+        <div className="cal-month-block">
+          <h2 className="cal-month-title">{POLISH_MONTHS_NOMINATIVE[viewMonth - 1]} {viewYear}</h2>
+          <span className="cal-month-subtitle">{subtitle}</span>
+        </div>
+        <div className="cal-nav">
+          <button className="toolbar-btn" onClick={onPrev} aria-label="Poprzedni miesiąc">
+            <IconChevronLeft size={14}/>
+          </button>
+          <span className="cal-nav-sep" aria-hidden="true"/>
+          <button
+            className="toolbar-btn cal-today-btn"
+            onClick={onToday}
+            disabled={isAtToday}
+            title="Wróć do bieżącego miesiąca"
+          >
+            Dziś
+          </button>
+          <span className="cal-nav-sep" aria-hidden="true"/>
+          <button className="toolbar-btn" onClick={onNext} aria-label="Następny miesiąc">
+            <IconChevronRight size={14}/>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const Calendar = ({ onSelect }) => {
   const now = useMemo(() => new Date(), []);
   const todayYear  = now.getFullYear();
@@ -3784,29 +3827,16 @@ const Calendar = ({ onSelect }) => {
 
   return (
     <div className="cal-root">
-      <div className="panel">
-        <div className="panel-head cal-toolbar">
-          <div className="cal-nav">
-            <button className="toolbar-btn" onClick={goPrev} aria-label="Poprzedni miesiąc">
-              <IconChevronLeft size={14}/>
-            </button>
-            <h2 className="cal-month-title">
-              {POLISH_MONTHS_NOMINATIVE[viewMonth - 1]} {viewYear}
-            </h2>
-            <button className="toolbar-btn" onClick={goNext} aria-label="Następny miesiąc">
-              <IconChevronRight size={14}/>
-            </button>
-          </div>
-          <button
-            className="toolbar-btn cal-today-btn"
-            onClick={goToday}
-            disabled={isAtToday}
-            title="Wróć do bieżącego miesiąca"
-          >
-            Dziś
-          </button>
-        </div>
-      </div>
+      <MonthHeader
+        viewMonth={viewMonth}
+        viewYear={viewYear}
+        monthEvents={monthEvents}
+        yearOnlyEvents={yearOnlyEvents}
+        isAtToday={isAtToday}
+        onPrev={goPrev}
+        onNext={goNext}
+        onToday={goToday}
+      />
 
       {todayEvents.length > 0 && (
         <TodayCard events={todayEvents} todayDay={todayDay} todayMonth={todayMonth} onSelect={onSelect}/>
