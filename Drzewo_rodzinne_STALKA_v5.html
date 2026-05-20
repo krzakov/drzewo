@@ -1484,15 +1484,33 @@
   .cal-today-item .cal-thumb { width: 28px; height: 28px; }
 
   .cal-anniv-badge {
-    font-family: var(--sans); font-weight: 700; font-size: 11px;
-    padding: 3px 9px; border-radius: 999px;
+    font-family: var(--sans); font-weight: 800; font-size: 11px;
+    padding: 3px 10px; border-radius: 999px;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+    letter-spacing: 0.01em;
   }
-  .cal-anniv-tier-100 { background: var(--cal-tier-100); color: var(--cal-tier-text-100); }
-  .cal-anniv-tier-50  { background: var(--cal-tier-50);  color: var(--cal-tier-text-50);  }
-  .cal-anniv-tier-25  { background: var(--cal-tier-25);  color: var(--cal-tier-text-25);  }
-  .cal-anniv-tier-5   { background: var(--cal-tier-5);   color: var(--cal-tier-text-5);   border: 1px solid var(--line-2); }
+  .cal-anniv-tier-100 {
+    background: var(--cal-tier-100);
+    color: var(--cal-tier-text-100);
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.35), 0 1px 0 var(--cal-tier-100-edge);
+  }
+  .cal-anniv-tier-50 {
+    background: var(--cal-tier-50);
+    color: var(--cal-tier-text-50);
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.25), 0 1px 0 var(--cal-tier-50-edge);
+  }
+  .cal-anniv-tier-25 {
+    background: var(--cal-tier-25);
+    color: var(--cal-tier-text-25);
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.3);
+  }
+  .cal-anniv-tier-5  {
+    background: var(--cal-tier-5);
+    color: var(--cal-tier-text-5);
+    border: 1px solid var(--line-2);
+    font-weight: 700;
+  }
 
   .cal-year-row {
     grid-template-columns: 64px 22px 1fr;
