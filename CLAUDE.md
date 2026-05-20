@@ -66,8 +66,9 @@ Photos are **not** stored in the JSON data island. They live in two module-level
 
 ```js
 const PHOTOS = {
-  I001: { l2: "zdjecia/janstalka_2.png" },
-  I002: { l2: "zdjecia/annastalka_2.png" },
+  I001: { thumb: "zdjecia/janstalka_2.png" },
+  I225: { thumb: "zdjecia/annastalka1998_thumb.jpg",
+          full:  "zdjecia/annastalka1998_full.jpg" },
 };
 ```
 
@@ -75,13 +76,16 @@ const PHOTOS = {
 
 ```js
 const WEDDING_PHOTOS = {
-  F074: { l2: "zdjecia/slub-wladyslaw-jadwiga_2.jpg" },
+  F074: { thumb: "zdjecia/slub-wladyslaw-jadwiga_2.jpg" },
 };
 ```
 
-- Both maps share the shape `{ id: { l1?, l2?, l3? } }`. `l1` = original scan, `l2` = cleaned, `l3` = highest processing. Only `l2` is wired and rendered; `l1`/`l3` slots exist for a future "switch rendition" feature.
-- `PersonDetail` renders portrait via `.pc-photo` (below `pc-head`) when `PHOTOS[id]?.l2` exists.
-- `PersonDetail` renders wedding photo via `.mb-photo` (inside each `marriage-block`, under the spouse chip) when `WEDDING_PHOTOS[family.id]?.l2` exists. The same wedding photo therefore appears on both spouses' detail panels.
+- Both maps share the shape `{ id: { thumb, full? } }`:
+  - `thumb` (required) is a **square** crop. It drives the tree nodes, person cards, the `.pc-photo`/`.mb-photo` blocks in `PersonDetail`, and the gallery grid (always rendered with `object-fit: cover` on `aspect-ratio: 1/1`).
+  - `full` (optional) is the **free-aspect** original. It only appears in the gallery lightbox, where it renders with `object-fit: contain` and fits to viewport. When absent, the lightbox falls back to `thumb`.
+- File-naming convention for new photos: `<slug>_thumb.<ext>` and `<slug>_full.<ext>`. Legacy entries keep their original `_2` filenames (the `_2` suffix is historical — it predates the rename from `l2` to `thumb` — and is harmless).
+- `PersonDetail` renders portrait via `.pc-photo` (below `pc-head`) when `PHOTOS[id]?.thumb` exists.
+- `PersonDetail` renders wedding photo via `.mb-photo` (inside each `marriage-block`, under the spouse chip) when `WEDDING_PHOTOS[family.id]?.thumb` exists. The same wedding photo therefore appears on both spouses' detail panels.
 - Adding photos for a new person/family: drop the file(s) into `zdjecia/`, add the entry to the right map. No JSON change.
 - Because images are external, the `zdjecia/` folder must ship next to the HTML. Under `file://`, some browsers block local image loads — the existing `python3 -m http.server` fallback solves it.
 

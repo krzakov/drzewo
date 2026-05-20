@@ -839,6 +839,7 @@
     display: block;
     max-width: 100%;
     max-height: calc(88vh - 110px);
+    margin: 0 auto;
     object-fit: contain;
     background: var(--paper-2);
   }
@@ -1325,48 +1326,52 @@ const { individuals, families, meta } = DATA;
 const INFORMAL_FAMILIES = new Set(["F038", "F040", "F080", "F087"]);
 
 /* Portrety osób - zewnętrzne pliki w folderze ./zdjecia/.
-   Każde indywiduum może mieć do trzech wersji: l1 (oryginał), l2 (oczyszczona),
-   l3 (najwyższe przetworzenie). Obecnie wyświetlamy l2; l1/l3 podłączymy później. */
+   Każda osoba może mieć dwa kadry:
+   - thumb (wymagany): kwadratowy portret pokazywany w drzewie, kartach
+     i siatce galerii (object-fit: cover na 1:1)
+   - full  (opcjonalny): pełne zdjęcie w naturalnych proporcjach, pokazywane
+     w lightboxie galerii; gdy brak, lightbox wyświetla thumb. */
 const PHOTOS = {
-  I001: { l2: "zdjecia/janstalka_2.png" },
-  I002: { l2: "zdjecia/annastalka_2.png" },
-  I003: { l2: "zdjecia/leokadiasulima_2.jpg" },
-  I004: { l2: "zdjecia/eugeniuszstalko_2.jpg" },
-  I005: { l2: "zdjecia/janinakotynia_2.jpg" },
-  I006: { l2: "zdjecia/helenaroganowska_2.jpg" },
-  I007: { l2: "zdjecia/mariaportka_2.jpg" },
-  I008: { l2: "zdjecia/stanislawajastrzebska_2.jpg" },
-  I010: { l2: "zdjecia/anielazawadzka_2.jpg" },
-  I011: { l2: "zdjecia/wladyslawstalka_2.jpg" },
-  I012: { l2: "zdjecia/czeslawazaniuk_2.jpg" },
-  I016: { l2: "zdjecia/mariastalko_2.jpg" },
-  I079: { l2: "zdjecia/klemenskotynia_2.jpg" },
-  I108: { l2: "zdjecia/franciszekroganowski_2.jpg" },
-  I177: { l2: "zdjecia/jozefportka_2.jpg" },
-  I188: { l2: "zdjecia/adamjastrzebski_2.jpg" },
-  I216: { l2: "zdjecia/wincentyzawadzki_2.jpg" },
-  I218: { l2: "zdjecia/jadwigastalka_2.jpg" },
-  I219: { l2: "zdjecia/marekstalka_2.jpg" },
-  I220: { l2: "zdjecia/zofiastalka_2.jpg" },
-  I221: { l2: "zdjecia/elwirapawlos_2.jpg" },
-  I222: { l2: "zdjecia/danielpawlos_2.jpg" },
-  I230: { l2: "zdjecia/lauradzielinska_2.jpg" },
-  I231: { l2: "zdjecia/leondzielinski_2.jpg" },
-  I242: { l2: "zdjecia/pawelzaniuk_2.jpg" },
+  I001: { thumb: "zdjecia/janstalka_2.png" },
+  I002: { thumb: "zdjecia/annastalka_2.png" },
+  I003: { thumb: "zdjecia/leokadiasulima_2.jpg" },
+  I004: { thumb: "zdjecia/eugeniuszstalko_2.jpg" },
+  I005: { thumb: "zdjecia/janinakotynia_2.jpg" },
+  I006: { thumb: "zdjecia/helenaroganowska_2.jpg" },
+  I007: { thumb: "zdjecia/mariaportka_2.jpg" },
+  I008: { thumb: "zdjecia/stanislawajastrzebska_2.jpg" },
+  I010: { thumb: "zdjecia/anielazawadzka_2.jpg" },
+  I011: { thumb: "zdjecia/wladyslawstalka_2.jpg" },
+  I012: { thumb: "zdjecia/czeslawazaniuk_2.jpg" },
+  I016: { thumb: "zdjecia/mariastalko_2.jpg" },
+  I079: { thumb: "zdjecia/klemenskotynia_2.jpg" },
+  I108: { thumb: "zdjecia/franciszekroganowski_2.jpg" },
+  I177: { thumb: "zdjecia/jozefportka_2.jpg" },
+  I188: { thumb: "zdjecia/adamjastrzebski_2.jpg" },
+  I216: { thumb: "zdjecia/wincentyzawadzki_2.jpg" },
+  I218: { thumb: "zdjecia/jadwigastalka_2.jpg" },
+  I219: { thumb: "zdjecia/marekstalka_2.jpg",     full: "zdjecia/marekstalka_full.jpg" },
+  I220: { thumb: "zdjecia/zofiastalka_2.jpg",     full: "zdjecia/zofiastalka_full.jpg" },
+  I221: { thumb: "zdjecia/elwirapawlos_2.jpg",    full: "zdjecia/elwirapawlos_full.jpg" },
+  I222: { thumb: "zdjecia/danielpawlos_2.jpg",    full: "zdjecia/danielpawlos_full.jpg" },
+  I225: { thumb: "zdjecia/annastalka1998_thumb.jpg", full: "zdjecia/annastalka1998_full.jpg" },
+  I230: { thumb: "zdjecia/lauradzielinska_thumb.jpg", full: "zdjecia/lauradzielinska_full.jpg" },
+  I231: { thumb: "zdjecia/leondzielinski_thumb.jpg",  full: "zdjecia/leondzielinski_full.jpg" },
+  I242: { thumb: "zdjecia/pawelzaniuk_2.jpg" },
 };
 
 /* Zdjęcia ślubne - kluczem jest ID rodziny (F###). Pokazujemy w sekcji
    "Małżeństwo" pod chipem małżonka po obu stronach (mąż/żona). */
 const WEDDING_PHOTOS = {
-  F001: { l2: "zdjecia/slub-jan-anna_2.jpg" },
-  F020: { l2: "zdjecia/slub-eugeniusz-maria_2.jpg" },
-  F030: { l2: "zdjecia/slub-klemens-janina_2.jpg" },
-  F051: { l2: "zdjecia/slub-franciszek-helena_2.jpg" },
-  F055: { l2: "zdjecia/slub-jozef-maria_2.jpg" },
-  F065: { l2: "zdjecia/slub-adam-stanislawa_2.jpg" },
-  F066: { l2: "zdjecia/slub-wincenty-aniela_2.jpg" },
-  F074: { l2: "zdjecia/slub-wladyslaw-jadwiga_2.jpg" },
-  F082: { l2: "zdjecia/slub-pawel-czeslawa_2.jpg" },
+  F001: { thumb: "zdjecia/slub-jan-anna_2.jpg" },
+  F020: { thumb: "zdjecia/slub-eugeniusz-maria_2.jpg" },
+  F030: { thumb: "zdjecia/slub-klemens-janina_2.jpg" },
+  F051: { thumb: "zdjecia/slub-franciszek-helena_2.jpg" },
+  F055: { thumb: "zdjecia/slub-jozef-maria_2.jpg" },
+  F065: { thumb: "zdjecia/slub-adam-stanislawa_2.jpg" },
+  F066: { thumb: "zdjecia/slub-wincenty-aniela_2.jpg" },
+  F074: { thumb: "zdjecia/slub-wladyslaw-jadwiga_2.jpg" },
+  F082: { thumb: "zdjecia/slub-pawel-czeslawa_2.jpg" },
 };
 
 /* ---------- helpers ---------- */
@@ -1922,7 +1927,7 @@ const PersonDetail = ({ id, onSelect, selectedId, onBack, canBack }) => {
   const marriages = getMarriages(p);
   const age = ageAtDeathOrNow(p);
   const gen = GENERATION[p.id];
-  const photoSrc = PHOTOS[p.id]?.l2 || null;
+  const photoSrc = PHOTOS[p.id]?.thumb || null;
 
   return (
     <div className="panel person-card">
@@ -1982,7 +1987,7 @@ const PersonDetail = ({ id, onSelect, selectedId, onBack, canBack }) => {
           <h3><IconHeart size={13}/> {marriages.length === 1 ? (INFORMAL_FAMILIES.has(marriages[0].family.id) ? "Związek" : "Małżeństwo") : (marriages.every(mm => INFORMAL_FAMILIES.has(mm.family.id)) ? "Związki" : "Małżeństwa")}</h3>
           <div>
             {marriages.map((m, i) => {
-              const weddingSrc = WEDDING_PHOTOS[m.family.id]?.l2 || null;
+              const weddingSrc = WEDDING_PHOTOS[m.family.id]?.thumb || null;
               return (
               <div key={m.family.id} className="marriage-block">
                 <div className="mb-head">
@@ -2805,7 +2810,7 @@ const TreeSVG = ({ rootId, onSelect, selectedId, zoom, rounded }) => {
             const c = colorFor(p, isSel);
             const boxW = n.w;
             const boxH = n.h;
-            const photoSrc = PHOTOS[n.id]?.l2 || null;
+            const photoSrc = PHOTOS[n.id]?.thumb || null;
             // Portret siedzi po lewej stronie wewnątrz karty. Kółko wpisuje
             // się w wysokość karty (z marginesem), tekst dostaje resztę
             // szerokości i jest wyśrodkowany w pozostałej przestrzeni.
@@ -3016,7 +3021,7 @@ const Timeline = ({ onSelect, filter, setFilter }) => {
                   {g.events.map((e, idx) => {
                     const person = individuals[e.personId];
                     const age = e.kind === "death" && person?.birth ? (e.year - yearNum(person.birth.date)) : null;
-                    const photoSrc = PHOTOS[e.personId]?.l2 || null;
+                    const photoSrc = PHOTOS[e.personId]?.thumb || null;
                     return (
                       <div key={idx} className={`tl-event ${e.kind}`}>
                         <div className="tl-year">
@@ -3367,7 +3372,7 @@ const Browse = ({ onSelect, selectedId }) => {
             {filtered.map(p => {
               const g = p.gender === "F" ? "f" : p.gender === "M" ? "m" : "u";
               const gen = GENERATION[p.id];
-              const photoSrc = PHOTOS[p.id]?.l2 || null;
+              const photoSrc = PHOTOS[p.id]?.thumb || null;
               return (
                 <button key={p.id} className="person-card-mini" onClick={()=>onSelect(p.id)} style={selectedId===p.id?{borderColor:"var(--warm)"}:{}}>
                   {photoSrc && (
@@ -3410,7 +3415,7 @@ const Gallery = ({ onSelect }) => {
   const items = useMemo(() => {
     const list = [];
     for (const [pid, ph] of Object.entries(PHOTOS)) {
-      const src = ph?.l2;
+      const src = ph?.thumb;
       if (!src) continue;
       const p = individuals[pid];
       if (!p) continue;
@@ -3418,6 +3423,7 @@ const Gallery = ({ onSelect }) => {
         key: `p:${pid}`,
         kind: "portrait",
         src,
+        full: ph.full || null,
         personId: pid,
         gen: GENERATION[pid] ?? Infinity,
         year: yearNum(p.birth?.date) ?? Infinity,
@@ -3428,7 +3434,7 @@ const Gallery = ({ onSelect }) => {
       });
     }
     for (const [fid, ph] of Object.entries(WEDDING_PHOTOS)) {
-      const src = ph?.l2;
+      const src = ph?.thumb;
       if (!src) continue;
       const f = families[fid];
       if (!f) continue;
@@ -3449,6 +3455,7 @@ const Gallery = ({ onSelect }) => {
         key: `w:${fid}`,
         kind: "wedding",
         src,
+        full: ph.full || null,
         familyId: fid,
         husbandId: f.husband,
         wifeId: f.wife,
@@ -3580,7 +3587,7 @@ const Gallery = ({ onSelect }) => {
 const Lightbox = ({ item, index, total, onClose, onPrev, onNext, onOpenPerson }) => (
   <div className="lightbox" onClick={onClose} role="dialog" aria-modal="true" aria-label="Podgląd zdjęcia">
     <div className="lb-stage" onClick={(e) => e.stopPropagation()}>
-      <img src={item.src} alt={item.alt}/>
+      <img src={item.full || item.src} alt={item.alt}/>
       <div className="lb-caption">
         <div className="lb-title">{item.title}</div>
         <div className="lb-sub">
