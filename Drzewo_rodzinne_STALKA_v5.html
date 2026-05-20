@@ -2185,6 +2185,8 @@ const PersonDetail = ({ id, onSelect, selectedId, onBack, canBack, onPhotoOpen }
   const gen = GENERATION[p.id];
   const photo = PHOTOS[p.id] || null;
   const photoSrc = photo?.thumb || null;
+  const isBirthday = isBirthdayToday(p);
+  const [bdayHint] = useState(() => BDAY_HINTS[Math.floor(Math.random() * BDAY_HINTS.length)]);
 
   return (
     <div className="panel person-card">
@@ -2209,6 +2211,16 @@ const PersonDetail = ({ id, onSelect, selectedId, onBack, canBack, onPhotoOpen }
           </div>
         )}
       </div>
+
+      {isBirthday && (
+        <div className="bday-banner">
+          <span className="bday-emoji">🎂</span>
+          <div className="bday-msg">
+            <strong>Dziś urodziny {p.firstName}!</strong>
+            <span className="bday-note">{bdayHint}</span>
+          </div>
+        </div>
+      )}
 
       {p.notes && <div className="pc-section"><div className="pc-note">{p.notes}</div></div>}
 
