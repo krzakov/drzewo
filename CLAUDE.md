@@ -91,7 +91,7 @@ const WEDDING_PHOTOS = {
 
 ## App architecture
 
-Single `App` component with four tabs (`tree`, `browse`, `tl`, `stats`) plus a right-side slide-over `<aside class="sheet">` that hosts `PersonDetail`. Navigation is in-memory (`useState` + a `history` stack for the back button); no router, no URL state. `Esc` closes the sheet.
+Single `App` component with six tabs (`tree`, `browse`, `gallery`, `cal`, `tl`, `stats`) plus a right-side slide-over `<aside class="sheet">` that hosts `PersonDetail`. Navigation is in-memory (`useState` + a `history` stack for the back button); no router, no URL state. `Esc` closes the sheet.
 
 Key pieces and why they exist:
 
@@ -108,6 +108,18 @@ Key pieces and why they exist:
 - **Plural agreement** uses `plurYears(n)` and `plurEvents(n)`. Polish has three forms (1 → singular, 2–4 except 12–14 → paucal, else genitive plural). Notably `21` and `101` take the genitive plural ("lat"), not the singular — this is **not** the same as Russian. Use these helpers; don't ad-hoc string-pluralize.
 - **Gendered verb endings** are inlined as `gender==="F" ? "a" : ""` (e.g. `Urodził${gender==="F"?"a":""} się`). Keep that pattern when adding new sentences.
 - **Date formatting** for events uses `formatDate()` which produces Polish month names in genitive case (`stycznia`, `lutego`, …). Reuse it; don't call `toLocaleDateString`.
+
+## Calendar widget (zakładka „cal")
+
+The "Kalendarz" tab surfaces birthday/death anniversaries from the data. It is **purely derived from `individuals[].birth.date` and `individuals[].death.date`** — no separate event store.
+
+- `buildCalendarEvents()` (module-level, near `formatDate`) walks `individuals` and emits records of shape `{ kind: "birth"|"death", precision: "day"|"year", personId, person, year, month?, day?, fullDate? }`. Year-only birth/death dates emit `precision: "year"` events.
+- `isRoundAnniversary(n)` filters the year-only section to multiples of 5 (n > 0 && n % 5 === 0). Without this, the section would contain ~250 entries per year.
+- `anniversaryTier(n)` returns `"100"|"50"|"25"|"5"|null` for badge styling. Classification cascades: ×100 / ×125 → tier 100; ×50 → tier 50; ×25 → tier 25; ×5 → tier 5.
+- `POLISH_MONTHS_NOMINATIVE` (mianownik) is separate from the genitive form inlined in `formatDate`. Both exist because the toolbar reads "maj 2026" (mianownik) while the event rows read "20 maja" (dopełniacz).
+- `Calendar` registers its own window `keydown` listener for `ArrowLeft`/`ArrowRight`. The listener early-returns when `document.activeElement` is `INPUT`/`TEXTAREA`/`contentEditable`, so it does not steal arrow keys from the search box.
+- Adding new event types (e.g. wedding anniversaries) would extend `buildCalendarEvents`; the data currently has no `marriage.date` so this is out of scope until the source MD adds it.
+- Badge color tokens (`--cal-tier-*`) live in `:root` with hex fallbacks in the OKLCH `@supports` block.
 
 ## Styling conventions
 
