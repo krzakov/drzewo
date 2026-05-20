@@ -119,7 +119,6 @@ The "Kalendarz" tab is an **editorial almanac** — a month-by-month anniversary
 Calendar
 ├── MonthHeader           // large serif month title (32px) + event count sub-line + prev/Dziś/next nav
 ├── MonthHero?            // conditional: round anniversary (tier ≥ 25) as hero card
-├── MonthStrip            // 1..31 day ribbon with kind/tier-coded dots; click scrolls + flashes list row
 ├── MonthSection
 │   └── WeekGroup × n     // 1-7, 8-14, 15-21, 22-28, 29-31 — empty weeks omitted
 │       └── EventRow × n
@@ -140,18 +139,14 @@ Calendar
 
 Only appears when a day-precise event in the viewed month has `anniversaryTier ≥ 25` (tier "100", "50", or "25"). Today events take priority; otherwise nearest upcoming day in the month; otherwise highest tier in month. Eyebrow: *„Dziś mija"* (today) or *„W tym miesiącu mija"* (other). Most months will NOT show a hero — this is intentional.
 
-### MonthStrip
+### Today highlighting
 
-- Renders 1..N days (`new Date(viewYear, viewMonth, 0).getDate()`).
-- Dots: warm (`--cal-kind-birth-ink`) = birth; neutral-warm (`--cal-kind-death-ink`) = death. Dot size scales with tier: tier-5 → 4px, tier-25 → 6px, tier-50 → 7px, tier-100 → 8px + outline ring.
-- Today column: warm accent highlight + bold numeral.
-- Click on a day with events: `element.scrollIntoView({ behavior:"smooth", block:"center" })` + `.cal-event-row--flash` animation on the first matching `data-cal-day` row. Flash is wrapped in `@media (prefers-reduced-motion: no-preference)`.
+When `viewMonth` and `viewYear` match the current month, `MonthSection` passes `todayDay` and each `EventRow` whose `day === todayDay` gets the `.cal-event-row--today` class (warm-soft background + left border). No separate "today" widget is shown when there is no event for today.
 
 ### EventRow grid
 
 `grid-template-columns: 56px 20px 56px 1fr auto` — date | kind-icon | thumbnail | text | badge.
 - 56×56 px square thumbnail (`aspect-ratio:1/1`, `object-fit:cover`, `border-radius:4px`). Fallback: `.cal-thumb-initial` — serif initial letter.
-- `data-cal-day={day}` attribute enables MonthStrip click targeting.
 - Rows in `MonthSection` are grouped by week (`groupEventsByWeek`); week label divs (`cal-week-label`) shown between groups.
 
 ### YearOnlySection
@@ -166,7 +161,7 @@ Softer than day-precise rows: `opacity: 0.82` at rest, full opacity on hover. Ye
 
 New tokens in `:root` (OKLCH + hex fallback in `@supports not`):
 `--cal-hero-bg`, `--cal-hero-border`, `--cal-tier-100-edge`, `--cal-tier-50-edge`,
-`--cal-strip-today`, `--cal-strip-grid`, `--cal-kind-birth-ink`, `--cal-kind-death-ink`.
+`--cal-kind-birth-ink`, `--cal-kind-death-ink`.
 
 ### `POLISH_MONTHS_NOMINATIVE`
 
@@ -178,7 +173,7 @@ Separate from the genitive forms in `formatDate`. Toolbar and week labels read �
 
 ### Adding new event types
 
-Extend `buildCalendarEvents` — `MonthStrip`, `MonthHero`, `WeekGroup`, and `YearOnlySection` pick up new events automatically.
+Extend `buildCalendarEvents` — `MonthHero`, `WeekGroup`, and `YearOnlySection` pick up new events automatically.
 
 ## Styling conventions
 
