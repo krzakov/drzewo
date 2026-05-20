@@ -3580,6 +3580,18 @@ const Calendar = ({ onSelect }) => {
       });
   }, [allEvents, viewMonth, viewYear]);
 
+  const yearOnlyEvents = useMemo(() => {
+    return allEvents
+      .filter(e => e.precision === "year" && isRoundAnniversary(viewYear - e.year))
+      .map(e => ({ ...e, yearsAgo: viewYear - e.year }))
+      .sort((a, b) => {
+        if (a.yearsAgo !== b.yearsAgo) return b.yearsAgo - a.yearsAgo; // największe rocznice najpierw
+        const an = displayName(a.person) || "";
+        const bn = displayName(b.person) || "";
+        return an.localeCompare(bn, "pl");
+      });
+  }, [allEvents, viewYear]);
+
   return (
     <div className="cal-root">
       <div className="panel">
@@ -3613,6 +3625,8 @@ const Calendar = ({ onSelect }) => {
         todayDay={isAtToday ? todayDay : null}
         onSelect={onSelect}
       />
+
+      <YearOnlySection events={yearOnlyEvents} viewYear={viewYear} onSelect={onSelect}/>
     </div>
   );
 };
@@ -3687,6 +3701,56 @@ const EventRow = ({ event, isToday, onSelect }) => {
       </div>
       <div className="cal-event-text">{text}</div>
       {tier && <div className={`cal-anniv-badge cal-anniv-tier-${tier}`}>{yearsAgo} {plurYears(yearsAgo)}</div>}
+    </div>
+  );
+};
+
+const YearOnlySection = ({ events, viewYear, onSelect }) => {
+  if (events.length === 0) return null;
+  return (
+    <div className="panel">
+      <div className="panel-head">
+        <div>
+          <h3>W tym roku — okrągłe rocznice</h3>
+          <div className="sub cal-section-sub">
+            {events.length} {events.length === 1 ? "okrągła rocznica" : (events.length < 5 ? "okrągłe rocznice" : "okrągłych rocznic")} w {viewYear} (daty bez dokładności do dnia)
+          </div>
+        </div>
+      </div>
+      <div className="cal-list">
+        {events.map((e, i) => {
+          const { kind, person, year, yearsAgo } = e;
+          const tier = anniversaryTier(yearsAgo);
+          const isLiving = kind === "birth" && !person.death;
+          const name = displayName(person);
+          let text;
+          if (kind === "birth" && isLiving) {
+            text = <><strong className="cal-name">{name}</strong> — {yearsAgo}. rocznica urodzin (ur. {year})</>;
+          } else if (kind === "birth") {
+            const deathYear = person.death ? yearNum(person.death.date) : null;
+            text = <><strong className="cal-name">{name}</strong> — {yearsAgo}. rocznica urodzin ({year}{deathYear ? `, zm. ${deathYear}` : ""})</>;
+          } else {
+            const birthYear = person.birth ? yearNum(person.birth.date) : null;
+            text = <><strong className="cal-name">{name}</strong> — {yearsAgo}. rocznica śmierci ({birthYear ? `${birthYear}–${year}` : `zm. ${year}`})</>;
+          }
+          return (
+            <div
+              key={`${e.personId}-${e.kind}-${i}`}
+              className="cal-event-row cal-year-row"
+              role="button"
+              tabIndex={0}
+              onClick={() => onSelect(person.id)}
+              onKeyDown={(ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); onSelect(person.id); } }}
+            >
+              <div className={`cal-anniv-badge cal-anniv-tier-${tier}`}>{yearsAgo} {plurYears(yearsAgo)}</div>
+              <div className="cal-event-kind" aria-hidden="true">
+                {kind === "birth" ? <span className="cal-kind-birth">★</span> : <span className="cal-kind-death">✦</span>}
+              </div>
+              <div className="cal-event-text">{text}</div>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 };
