@@ -1411,34 +1411,6 @@
   }
   .cal-nav { display: flex; align-items: center; gap: 6px; padding-top: 6px; }
   .cal-nav-sep { width: 1px; height: 14px; background: var(--line); }
-  .cal-today-btn { font-weight: 600; }
-  .cal-today-btn:disabled { opacity: 0.4; cursor: default; }
-
-  .cal-today-card {
-    background: var(--warm-soft);
-    border: 1px solid var(--warm);
-    border-radius: 10px;
-    padding: 12px 16px;
-    display: flex; flex-direction: column; gap: 8px;
-  }
-  .cal-today-head {
-    display: flex; align-items: baseline; gap: 10px;
-    font-family: var(--serif);
-  }
-  .cal-today-label {
-    font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;
-    color: var(--warm-ink); font-weight: 700;
-  }
-  .cal-today-date { font-size: 16px; color: var(--ink); font-variant-numeric: tabular-nums; }
-  .cal-today-list { display: flex; flex-direction: column; gap: 6px; }
-  .cal-today-item {
-    display: flex; align-items: center; gap: 10px;
-    background: transparent; border: 0; padding: 4px 0;
-    text-align: left; font: inherit; color: var(--ink);
-    cursor: pointer;
-  }
-  .cal-today-item:hover { color: var(--warm-ink); }
-
   .cal-list { display: flex; flex-direction: column; }
   .cal-event-row {
     display: grid;
@@ -4183,14 +4155,6 @@ const Calendar = ({ onSelect }) => {
       });
   }, [allEvents, viewMonth, viewYear]);
 
-  const todayEvents = useMemo(() => {
-    if (!isAtToday) return [];
-    return allEvents
-      .filter(e => e.precision === "day" && e.month === todayMonth && e.day === todayDay)
-      .map(e => ({ ...e, yearsAgo: todayYear - e.year }))
-      .sort((a, b) => a.kind === b.kind ? a.year - b.year : (a.kind === "birth" ? -1 : 1));
-  }, [allEvents, isAtToday, todayMonth, todayDay, todayYear]);
-
   const yearOnlyEvents = useMemo(() => {
     return allEvents
       .filter(e => e.precision === "year" && isRoundAnniversary(viewYear - e.year))
@@ -4252,10 +4216,6 @@ const Calendar = ({ onSelect }) => {
         />
       )}
 
-      {todayEvents.length > 0 && (
-        <TodayCard events={todayEvents} todayDay={todayDay} todayMonth={todayMonth} onSelect={onSelect}/>
-      )}
-
       <MonthSection
         events={monthEvents}
         viewMonth={viewMonth}
@@ -4280,51 +4240,6 @@ const CalendarEmpty = ({ viewMonth, viewYear }) => (
     </p>
   </div>
 );
-
-const TodayCard = ({ events, todayDay, todayMonth, onSelect }) => {
-  const monthName = ["stycznia","lutego","marca","kwietnia","maja","czerwca","lipca","sierpnia","września","października","listopada","grudnia"][todayMonth - 1];
-  return (
-    <div className="cal-today-card">
-      <div className="cal-today-head">
-        <span className="cal-today-label">Dziś</span>
-        <span className="cal-today-date">{todayDay} {monthName}</span>
-      </div>
-      <div className="cal-today-list">
-        {events.map((e, i) => {
-          const { kind, person, year, yearsAgo } = e;
-          const isLiving = kind === "birth" && !person.death;
-          const fem = person.gender === "F" ? "a" : "";
-          const name = displayName(person);
-          const photoSrc = PHOTOS[person.id]?.thumb || null;
-          let text;
-          if (kind === "birth" && isLiving) {
-            text = <><strong className="cal-name">{name}</strong> kończy {yearsAgo} {plurYears(yearsAgo)}</>;
-          } else if (kind === "birth") {
-            text = <><strong className="cal-name">{name}</strong> obchodził{fem}by {yearsAgo}. urodziny (ur. {year}{person.death ? `, zm. ${yearNum(person.death.date)}` : ""})</>;
-          } else {
-            text = <>{yearsAgo}. rocznica śmierci <strong className="cal-name">{name}</strong> (zm. {year})</>;
-          }
-          return (
-            <button
-              key={`${e.personId}-${e.kind}-${i}`}
-              className="cal-today-item"
-              onClick={() => onSelect(person.id)}
-              type="button"
-            >
-              <span className="cal-event-kind" aria-hidden="true">
-                {kind === "birth" ? <span className="cal-kind-birth">★</span> : <span className="cal-kind-death">✦</span>}
-              </span>
-              {photoSrc && (
-                <span className="cal-thumb"><img src={photoSrc} alt="" loading="lazy"/></span>
-              )}
-              <span>{text}</span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-};
 
 const MonthSection = ({ events, viewMonth, viewYear, todayDay, onSelect }) => {
   if (events.length === 0) return null;
