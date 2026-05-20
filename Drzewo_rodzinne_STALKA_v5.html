@@ -1576,6 +1576,21 @@ const WEDDING_PHOTOS = {
   F082: { thumb: "zdjecia/slub-pawel-czeslawa_2.jpg" },
 };
 
+const BDAY_HINTS = [
+  "Zdążyłeś/aś zadzwonić? 😉",
+  "Napisałeś/aś już życzenia? 📱",
+  "Nie zapomnij złożyć życzeń! 🎉",
+];
+
+const isBirthdayToday = (p) => {
+  if (p.death || !p.birth?.date) return false;
+  const parts = p.birth.date.split("-");
+  if (parts.length < 3) return false;
+  const today = new Date();
+  return parseInt(parts[1], 10) === today.getMonth() + 1
+      && parseInt(parts[2], 10) === today.getDate();
+};
+
 /* ---------- helpers ---------- */
 /* Normalizacja do porównań niezależnych od diakrytyków/wielkości liter.
    NFD rozkłada większość polskich diakrytyków, ale "ł"/"Ł" są osobnymi
