@@ -1411,6 +1411,8 @@
   }
   .cal-nav { display: flex; align-items: center; gap: 6px; padding-top: 6px; }
   .cal-nav-sep { width: 1px; height: 14px; background: var(--line); }
+  .cal-today-btn { font-weight: 600; }
+  .cal-today-btn:disabled { opacity: 0.4; cursor: default; }
   .cal-list { display: flex; flex-direction: column; }
   .cal-event-row {
     display: grid;
@@ -4028,8 +4030,11 @@ const MonthStrip = ({ viewYear, viewMonth, monthEvents, isAtToday, todayDay, onD
 const MonthHero = ({ event, isAtToday, todayDay, viewYear, viewMonth, onSelect }) => {
   const { kind, person, day, yearsAgo, year } = event;
   const isToday = isAtToday && day === todayDay;
-  const eyebrow = isToday ? "Dziś mija" : "W tym miesiącu mija";
   const isLiving = kind === "birth" && !person.death;
+  const isLivingBirth = kind === "birth" && isLiving;
+  const eyebrow = isToday
+    ? (isLivingBirth ? "Dziś są" : "Dziś mija")
+    : (isLivingBirth ? "W tym miesiącu są" : "W tym miesiącu mija");
   const name = displayName(person);
   const birthYear = person.birth ? yearNum(person.birth.date) : null;
   const deathYear = person.death ? yearNum(person.death.date) : null;
@@ -4087,9 +4092,11 @@ const MonthHeader = ({ viewMonth, viewYear, monthEvents, yearOnlyEvents, isAtTod
   const total = monthEvents.length + yearOnlyEvents.length;
   const roundCount = monthEvents.filter(e => ["100","50","25"].includes(anniversaryTier(e.yearsAgo))).length
     + yearOnlyEvents.filter(e => ["100","50","25"].includes(anniversaryTier(e.yearsAgo))).length;
+  const plurWydarzenie = (n) => n === 1 ? "wydarzenie" : (n % 100 >= 12 && n % 100 <= 14 ? "wydarzeń" : n % 10 >= 2 && n % 10 <= 4 ? "wydarzenia" : "wydarzeń");
+  const plurRocznica = (n) => n === 1 ? "okrągła rocznica" : (n % 100 >= 12 && n % 100 <= 14 ? "okrągłych rocznic" : n % 10 >= 2 && n % 10 <= 4 ? "okrągłe rocznice" : "okrągłych rocznic");
   const subtitle = total === 0
     ? "Brak wydarzeń w tym miesiącu"
-    : `${total} ${total === 1 ? "wydarzenie" : (total < 5 ? "wydarzenia" : "wydarzeń")}${roundCount > 0 ? ` · ${roundCount} okrągł${roundCount === 1 ? "a rocznica" : (roundCount < 5 ? "e rocznice" : "ych rocznic")}` : ""}`;
+    : `${total} ${plurWydarzenie(total)}${roundCount > 0 ? ` · ${roundCount} ${plurRocznica(roundCount)}` : ""}`;
   return (
     <div className="panel">
       <div className="panel-head cal-toolbar">
@@ -4193,8 +4200,7 @@ const Calendar = ({ onSelect }) => {
     row.classList.remove("cal-event-row--flash");
     void row.offsetWidth; // force reflow
     row.classList.add("cal-event-row--flash");
-    const timer = setTimeout(() => row.classList.remove("cal-event-row--flash"), 1300);
-    return () => clearTimeout(timer);
+    setTimeout(() => row.classList.remove("cal-event-row--flash"), 1300);
   }, []);
 
   return (
