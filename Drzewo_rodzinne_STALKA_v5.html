@@ -1501,6 +1501,70 @@
     text-align: center;
     margin: 0;
   }
+  /* MonthHero */
+  .cal-hero {
+    background: var(--cal-hero-bg);
+    border: 1px solid var(--cal-hero-border);
+    border-radius: 10px;
+    padding: 20px;
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+    cursor: pointer;
+    transition: box-shadow 0.15s ease;
+  }
+  .cal-hero:hover { box-shadow: var(--shadow-sm); }
+  .cal-hero:focus { outline: 2px solid var(--warm); outline-offset: 2px; }
+  .cal-hero-photo {
+    flex: 0 0 auto;
+    width: 120px; height: 120px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--paper-3);
+    border: 1.5px solid var(--line);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .cal-hero-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cal-hero-initials {
+    font-family: var(--serif);
+    font-size: 40px;
+    font-weight: 600;
+    color: var(--ink-3);
+  }
+  .cal-hero-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .cal-hero-eyebrow {
+    font-family: var(--sans);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+    color: var(--warm-ink);
+  }
+  .cal-hero-headline {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--ink);
+    margin: 0;
+  }
+  .cal-hero-dates {
+    font-family: var(--sans);
+    font-size: 13px;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .cal-hero-when {
+    font-family: var(--sans);
+    font-size: 12px;
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+    margin-top: auto;
+  }
+  @media (max-width: 520px) {
+    .cal-hero { flex-direction: column; }
+    .cal-hero-photo { width: 80px; height: 80px; }
+  }
 </style>
 </head>
 <body>
@@ -3638,6 +3702,31 @@ const buildCalendarEvents = () => {
   return out;
 };
 
+// Wybiera najważniejsze wydarzenie miesiąca na kartę-bohatera.
+// Zwraca event z monthEvents (z yearsAgo) lub null.
+// Kryteria: tier >= 25, priorytet: dzisiejsze > najbliższe w przyszłości > najwyższy tier.
+const HERO_TIERS = ["100", "50", "25"];
+const tierRank = (tier) => tier === "100" ? 3 : tier === "50" ? 2 : tier === "25" ? 1 : 0;
+
+const pickHeroEvent = (monthEvents, isAtToday, todayDay) => {
+  const candidates = monthEvents.filter(e => HERO_TIERS.includes(anniversaryTier(e.yearsAgo)));
+  if (candidates.length === 0) return null;
+  return candidates.slice().sort((a, b) => {
+    const aToday = isAtToday && a.day === todayDay;
+    const bToday = isAtToday && b.day === todayDay;
+    if (aToday !== bToday) return aToday ? -1 : 1;
+    const aRank = tierRank(anniversaryTier(a.yearsAgo));
+    const bRank = tierRank(anniversaryTier(b.yearsAgo));
+    if (aRank !== bRank) return bRank - aRank;
+    if (isAtToday) {
+      const aFuture = a.day >= todayDay;
+      const bFuture = b.day >= todayDay;
+      if (aFuture !== bFuture) return aFuture ? -1 : 1;
+    }
+    return a.day - b.day;
+  })[0];
+};
+
 /* ====================================================================
    BROWSE (galeria osób z filtrami)
    ==================================================================== */
@@ -3762,6 +3851,64 @@ const Browse = ({ onSelect, selectedId }) => {
    CALENDAR — zakładka „cal", widok rocznic z dokładnością do dnia
    oraz okrągłych rocznic rocznych (tylko-rok).
    ==================================================================== */
+const MonthHero = ({ event, isAtToday, todayDay, viewYear, viewMonth, onSelect }) => {
+  const { kind, person, day, yearsAgo, year } = event;
+  const isToday = isAtToday && day === todayDay;
+  const eyebrow = isToday ? "Dziś mija" : "W tym miesiącu mija";
+  const isLiving = kind === "birth" && !person.death;
+  const name = displayName(person);
+  const birthYear = person.birth ? yearNum(person.birth.date) : null;
+  const deathYear = person.death ? yearNum(person.death.date) : null;
+  const photoSrc = PHOTOS[person.id]?.thumb || null;
+  const initial = (person.firstName || name || "?")[0].toUpperCase();
+  const tier = anniversaryTier(yearsAgo);
+
+  let headline;
+  if (kind === "birth" && isLiving) {
+    headline = `${yearsAgo}. urodziny – ${name}`;
+  } else if (kind === "birth") {
+    headline = `${yearsAgo}. rocznica urodzin – ${name}`;
+  } else {
+    headline = `${yearsAgo}. rocznica śmierci – ${name}`;
+  }
+
+  const lifeDates = kind === "birth"
+    ? (deathYear ? `${year}–${deathYear}` : `ur. ${year}`)
+    : (birthYear ? `${birthYear}–${year}` : `zm. ${year}`);
+
+  const monthNames = ["stycznia","lutego","marca","kwietnia","maja","czerwca","lipca","sierpnia","września","października","listopada","grudnia"];
+  const whenStr = `${day} ${monthNames[viewMonth - 1]} ${viewYear}`;
+
+  return (
+    <div
+      className="cal-hero"
+      role="button"
+      tabIndex={0}
+      onClick={() => onSelect(person.id)}
+      onKeyDown={(ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); onSelect(person.id); } }}
+      aria-label={`${headline} – otwórz profil`}
+    >
+      <div className="cal-hero-photo">
+        {photoSrc
+          ? <img src={photoSrc} alt="" loading="lazy"/>
+          : <span className="cal-hero-initials">{initial}</span>
+        }
+      </div>
+      <div className="cal-hero-body">
+        <span className="cal-hero-eyebrow">{eyebrow}</span>
+        <h3 className="cal-hero-headline">{headline}</h3>
+        <span className="cal-hero-dates">{lifeDates}</span>
+        {tier && (
+          <span className={`cal-anniv-badge cal-anniv-tier-${tier}`} style={{alignSelf:"flex-start"}}>
+            {yearsAgo} {plurYears(yearsAgo)}
+          </span>
+        )}
+        <span className="cal-hero-when">{whenStr}</span>
+      </div>
+    </div>
+  );
+};
+
 const MonthHeader = ({ viewMonth, viewYear, monthEvents, yearOnlyEvents, isAtToday, onPrev, onNext, onToday }) => {
   const total = monthEvents.length + yearOnlyEvents.length;
   const roundCount = monthEvents.filter(e => ["100","50","25"].includes(anniversaryTier(e.yearsAgo))).length
@@ -3868,6 +4015,11 @@ const Calendar = ({ onSelect }) => {
       });
   }, [allEvents, viewYear]);
 
+  const heroEvent = useMemo(
+    () => pickHeroEvent(monthEvents, isAtToday, todayDay),
+    [monthEvents, isAtToday, todayDay]
+  );
+
   return (
     <div className="cal-root">
       <MonthHeader
@@ -3880,6 +4032,16 @@ const Calendar = ({ onSelect }) => {
         onNext={goNext}
         onToday={goToday}
       />
+      {heroEvent && (
+        <MonthHero
+          event={heroEvent}
+          isAtToday={isAtToday}
+          todayDay={todayDay}
+          viewYear={viewYear}
+          viewMonth={viewMonth}
+          onSelect={onSelect}
+        />
+      )}
 
       {todayEvents.length > 0 && (
         <TodayCard events={todayEvents} todayDay={todayDay} todayMonth={todayMonth} onSelect={onSelect}/>
