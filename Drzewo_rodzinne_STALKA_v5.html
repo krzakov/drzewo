@@ -1489,6 +1489,7 @@
     font-weight: 600;
     color: var(--ink-3);
   }
+  .cal-event-desc { font-size: 12px; color: var(--ink-3); }
   .cal-week-label {
     padding: 8px 12px 4px;
     font-family: var(--serif);
@@ -4363,7 +4364,6 @@ const EventRow = ({ event, isToday, onSelect }) => {
   const { kind, person, day, yearsAgo, year } = event;
   const tier = anniversaryTier(yearsAgo);
   const isLiving = kind === "birth" && !person.death;
-  const fem = person.gender === "F" ? "a" : "";
   const name = displayName(person);
   const photoSrc = PHOTOS[person.id]?.thumb || null;
   const initial = (person.firstName || name || "?")[0].toUpperCase();
@@ -4406,7 +4406,7 @@ const EventRow = ({ event, isToday, onSelect }) => {
         <span className="cal-text-body">
           <strong className="cal-name">{name}</strong>
           <br/>
-          <span style={{fontSize:"12px",color:"var(--ink-3)"}}>{desc}</span>
+          <span className="cal-event-desc">{desc}</span>
         </span>
       </div>
       {tier && <div className={`cal-anniv-badge cal-anniv-tier-${tier}`}>{yearsAgo} {plurYears(yearsAgo)}</div>}
