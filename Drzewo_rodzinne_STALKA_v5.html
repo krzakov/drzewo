@@ -1528,11 +1528,10 @@
     font-weight: 700;
   }
 
-  .cal-year-row {
-    grid-template-columns: 64px 22px 1fr;
-  }
-
   .cal-section-sub { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+  .cal-year-row { opacity: 0.82; }
+  .cal-year-row:hover { opacity: 1; background: var(--paper-3); }
+  .cal-year-row .cal-event-day strong { font-size: 18px; color: var(--ink-2); }
 
   .cal-empty-panel { padding: 24px; }
   .cal-empty {
@@ -4420,9 +4419,9 @@ const YearOnlySection = ({ events, viewYear, onSelect }) => {
     <div className="panel">
       <div className="panel-head">
         <div>
-          <h3>W tym roku — okrągłe rocznice</h3>
+          <h3>Pozostałe rocznice w {viewYear}</h3>
           <div className="sub cal-section-sub">
-            {events.length} {events.length === 1 ? "okrągła rocznica" : (events.length < 5 ? "okrągłe rocznice" : "okrągłych rocznic")} w {viewYear} (daty bez dokładności do dnia)
+            {events.length} {events.length === 1 ? "okrągła rocznica" : (events.length < 5 ? "okrągłe rocznice" : "okrągłych rocznic")} — daty z dokładnością do roku
           </div>
         </div>
       </div>
@@ -4433,16 +4432,19 @@ const YearOnlySection = ({ events, viewYear, onSelect }) => {
           const isLiving = kind === "birth" && !person.death;
           const name = displayName(person);
           const photoSrc = PHOTOS[person.id]?.thumb || null;
-          let text;
+          const initial = (person.firstName || name || "?")[0].toUpperCase();
+          const bYear = person.birth ? yearNum(person.birth.date) : null;
+          const dYear = person.death ? yearNum(person.death.date) : null;
+
+          let desc;
           if (kind === "birth" && isLiving) {
-            text = <><strong className="cal-name">{name}</strong> — {yearsAgo}. rocznica urodzin (ur. {year})</>;
+            desc = <>{yearsAgo}. rocznica urodzin (ur. {year})</>;
           } else if (kind === "birth") {
-            const deathYear = person.death ? yearNum(person.death.date) : null;
-            text = <><strong className="cal-name">{name}</strong> — {yearsAgo}. rocznica urodzin ({year}{deathYear ? `, zm. ${deathYear}` : ""})</>;
+            desc = <>{yearsAgo}. rocznica urodzin{dYear ? ` (${year}–${dYear})` : ` (ur. ${year})`}</>;
           } else {
-            const birthYear = person.birth ? yearNum(person.birth.date) : null;
-            text = <><strong className="cal-name">{name}</strong> — {yearsAgo}. rocznica śmierci ({birthYear ? `${birthYear}–${year}` : `zm. ${year}`})</>;
+            desc = <>{yearsAgo}. rocznica śmierci{bYear ? ` (${bYear}–${year})` : ` (zm. ${year})`}</>;
           }
+
           return (
             <div
               key={`${e.personId}-${e.kind}-${i}`}
@@ -4452,14 +4454,26 @@ const YearOnlySection = ({ events, viewYear, onSelect }) => {
               onClick={() => onSelect(person.id)}
               onKeyDown={(ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); onSelect(person.id); } }}
             >
-              <div className={`cal-anniv-badge cal-anniv-tier-${tier}`}>{yearsAgo} {plurYears(yearsAgo)}</div>
+              <div className="cal-event-day">
+                <strong>{year}</strong>
+              </div>
               <div className="cal-event-kind" aria-hidden="true">
                 {kind === "birth" ? <span className="cal-kind-birth">★</span> : <span className="cal-kind-death">✦</span>}
               </div>
-              <div className="cal-event-text">
-                {photoSrc && <div className="cal-thumb"><img src={photoSrc} alt="" loading="lazy"/></div>}
-                <span className="cal-text-body">{text}</span>
+              <div className="cal-thumb">
+                {photoSrc
+                  ? <img src={photoSrc} alt="" loading="lazy"/>
+                  : <span className="cal-thumb-initial">{initial}</span>
+                }
               </div>
+              <div className="cal-event-text">
+                <span className="cal-text-body">
+                  <strong className="cal-name">{name}</strong>
+                  <br/>
+                  <span className="cal-event-desc">{desc}</span>
+                </span>
+              </div>
+              {tier && <div className={`cal-anniv-badge cal-anniv-tier-${tier}`}>{yearsAgo} {plurYears(yearsAgo)}</div>}
             </div>
           );
         })}
