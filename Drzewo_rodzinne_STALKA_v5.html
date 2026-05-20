@@ -1498,6 +1498,26 @@ const computeGenerations = () => {
 };
 const GENERATION = computeGenerations();
 
+/* Zbiór osób spokrewnionych po krwi z rootAncestors (sami przodkowie + ich potomkowie
+   przez dowolny łańcuch parentFamily). Małżonkowie, którzy weszli do rodziny przez
+   ślub, nie należą do tego zbioru — przydatne, gdy trzeba wskazać "głównego"
+   potomka w parze (np. przy otwieraniu karty osoby ze zdjęcia ślubnego). */
+const DESCENDANT_IDS = (() => {
+  const set = new Set(meta.rootAncestors);
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const fid of Object.keys(families)) {
+      const f = families[fid];
+      if (!((f.husband && set.has(f.husband)) || (f.wife && set.has(f.wife)))) continue;
+      for (const cid of f.children) {
+        if (!set.has(cid)) { set.add(cid); changed = true; }
+      }
+    }
+  }
+  return set;
+})();
+
 /* ---------- Inline icons ---------- */
 const Ic = ({ d, size = 16, ...rest }) => (
   <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none"
@@ -3566,7 +3586,19 @@ const Gallery = ({ onSelect }) => {
   }, [lightboxIdx, filtered.length]);
 
   const openPerson = (item) => {
-    const id = item.kind === "portrait" ? item.personId : (item.husbandId || item.wifeId);
+    let id;
+    if (item.kind === "portrait") {
+      id = item.personId;
+    } else {
+      // Zdjęcie ślubne: otwórz kartę głównego potomka (krewnego z linii root).
+      // Jeśli oboje albo żadne — wybierz męża, w ostateczności żonę.
+      const h = item.husbandId, w = item.wifeId;
+      const hDesc = h && DESCENDANT_IDS.has(h);
+      const wDesc = w && DESCENDANT_IDS.has(w);
+      if (hDesc && !wDesc) id = h;
+      else if (wDesc && !hDesc) id = w;
+      else id = h || w;
+    }
     if (id) onSelect(id);
   };
 
@@ -3679,7 +3711,7 @@ const Lightbox = ({ item, index, total, onClose, onPrev, onNext, onOpenPerson })
         <div className="lb-actions">
           <button className="lb-btn" onClick={() => onOpenPerson(item)}>
             <IconPerson size={12}/>
-            {item.kind === "wedding" ? "Otwórz kartę pary" : "Otwórz kartę osoby"}
+            Otwórz kartę osoby
           </button>
         </div>
       </div>
