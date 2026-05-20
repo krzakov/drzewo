@@ -111,15 +111,74 @@ Key pieces and why they exist:
 
 ## Calendar widget (zakładka „cal")
 
-The "Kalendarz" tab surfaces birthday/death anniversaries from the data. It is **purely derived from `individuals[].birth.date` and `individuals[].death.date`** — no separate event store.
+The "Kalendarz" tab is an **editorial almanac** — a month-by-month anniversary browser styled like a family album. It is **purely derived from `individuals[].birth.date` and `individuals[].death.date`** — no separate event store. The data layer is unchanged from the original implementation; only the presentation layer was redesigned (2026-05-20).
 
-- `buildCalendarEvents()` (module-level, near `formatDate`) walks `individuals` and emits records of shape `{ kind: "birth"|"death", precision: "day"|"year", personId, person, year, month?, day?, fullDate? }`. Year-only birth/death dates emit `precision: "year"` events.
-- `isRoundAnniversary(n)` filters the year-only section to multiples of 5 (n > 0 && n % 5 === 0). Without this, the section would contain ~250 entries per year.
-- `anniversaryTier(n)` returns `"100"|"50"|"25"|"5"|null` for badge styling. Classification cascades: ×100 / ×125 → tier 100; ×50 → tier 50; ×25 → tier 25; ×5 → tier 5.
-- `POLISH_MONTHS_NOMINATIVE` (mianownik) is separate from the genitive form inlined in `formatDate`. Both exist because the toolbar reads "maj 2026" (mianownik) while the event rows read "20 maja" (dopełniacz).
-- `Calendar` registers its own window `keydown` listener for `ArrowLeft`/`ArrowRight`. The listener early-returns when `document.activeElement` is `INPUT`/`TEXTAREA`/`contentEditable`, so it does not steal arrow keys from the search box.
-- Adding new event types (e.g. wedding anniversaries) would extend `buildCalendarEvents`; the data currently has no `marriage.date` so this is out of scope until the source MD adds it.
-- Badge color tokens (`--cal-tier-*`) live in `:root` with hex fallbacks in the OKLCH `@supports` block.
+### Component tree
+
+```
+Calendar
+├── MonthHeader           // large serif month title (32px) + event count sub-line + prev/Dziś/next nav
+├── MonthHero?            // conditional: round anniversary (tier ≥ 25) as hero card
+├── MonthStrip            // 1..31 day ribbon with kind/tier-coded dots; click scrolls + flashes list row
+├── MonthSection
+│   └── WeekGroup × n     // 1-7, 8-14, 15-21, 22-28, 29-31 — empty weeks omitted
+│       └── EventRow × n
+├── YearOnlySection?      // round year-only anniversaries; softer styling (opacity 0.82)
+└── CalendarEmpty?        // with next-non-empty-month suggestion link (up to 12 months ahead)
+```
+
+### Key helpers (module-level, near `formatDate`)
+
+- `buildCalendarEvents()` — walks `individuals`, emits `{ kind, precision, personId, person, year, month?, day? }`.
+- `isRoundAnniversary(n)` — `n > 0 && n % 5 === 0`.
+- `anniversaryTier(n)` — returns `"100"|"50"|"25"|"5"|null`. ×100/×125 → tier 100; ×50 → tier 50; ×25 → tier 25; ×5 → tier 5.
+- `pickHeroEvent(monthEvents, isAtToday, todayDay)` — returns best tier ≥ 25 event for `MonthHero`, or `null`. Priority: today > nearest future day > highest tier > earliest day.
+- `groupEventsByWeek(events)` — returns `[{ label, events }]` for buckets 1-7, 8-14, 15-21, 22-28, 29-31; empty buckets omitted.
+- `findNextNonEmptyMonth(allEvents, viewYear, viewMonth, maxAhead=12)` — used by `CalendarEmpty` suggestion.
+
+### MonthHero trigger
+
+Only appears when a day-precise event in the viewed month has `anniversaryTier ≥ 25` (tier "100", "50", or "25"). Today events take priority; otherwise nearest upcoming day in the month; otherwise highest tier in month. Eyebrow: *„Dziś mija"* (today) or *„W tym miesiącu mija"* (other). Most months will NOT show a hero — this is intentional.
+
+### MonthStrip
+
+- Renders 1..N days (`new Date(viewYear, viewMonth, 0).getDate()`).
+- Dots: warm (`--cal-kind-birth-ink`) = birth; neutral-warm (`--cal-kind-death-ink`) = death. Dot size scales with tier: tier-5 → 4px, tier-25 → 6px, tier-50 → 7px, tier-100 → 8px + outline ring.
+- Today column: warm accent highlight + bold numeral.
+- Click on a day with events: `element.scrollIntoView({ behavior:"smooth", block:"center" })` + `.cal-event-row--flash` animation on the first matching `data-cal-day` row. Flash is wrapped in `@media (prefers-reduced-motion: no-preference)`.
+
+### EventRow grid
+
+`grid-template-columns: 56px 20px 56px 1fr auto` — date | kind-icon | thumbnail | text | badge.
+- 56×56 px square thumbnail (`aspect-ratio:1/1`, `object-fit:cover`, `border-radius:4px`). Fallback: `.cal-thumb-initial` — serif initial letter.
+- `data-cal-day={day}` attribute enables MonthStrip click targeting.
+- Rows in `MonthSection` are grouped by week (`groupEventsByWeek`); week label divs (`cal-week-label`) shown between groups.
+
+### YearOnlySection
+
+Softer than day-precise rows: `opacity: 0.82` at rest, full opacity on hover. Year (not day) shown in date column. Same 5-column grid and thumbnail/initials as EventRow. Always has a tier badge (year-only events only appear when `isRoundAnniversary(yearsAgo)` is true).
+
+### Tier badge styling
+
+`.cal-anniv-tier-100` and `.cal-anniv-tier-50` use `box-shadow` for a medal effect (`inset 0 1px 0` highlight top + `0 1px 0 var(--cal-tier-*-edge)` shadow bottom). Tokens: `--cal-tier-100-edge`, `--cal-tier-50-edge`.
+
+### CSS tokens
+
+New tokens in `:root` (OKLCH + hex fallback in `@supports not`):
+`--cal-hero-bg`, `--cal-hero-border`, `--cal-tier-100-edge`, `--cal-tier-50-edge`,
+`--cal-strip-today`, `--cal-strip-grid`, `--cal-kind-birth-ink`, `--cal-kind-death-ink`.
+
+### `POLISH_MONTHS_NOMINATIVE`
+
+Separate from the genitive forms in `formatDate`. Toolbar and week labels read „maj 2026" (nominative); event descriptions read „20 maja" (genitive).
+
+### Arrow key navigation
+
+`Calendar` registers a `window keydown` listener for `ArrowLeft`/`ArrowRight`. The listener early-returns when `document.activeElement` is `INPUT`/`TEXTAREA`/`contentEditable`. This was preserved unchanged from the original implementation.
+
+### Adding new event types
+
+Extend `buildCalendarEvents` — `MonthStrip`, `MonthHero`, `WeekGroup`, and `YearOnlySection` pick up new events automatically.
 
 ## Styling conventions
 
