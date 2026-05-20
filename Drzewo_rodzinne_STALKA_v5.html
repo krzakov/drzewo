@@ -3831,6 +3831,19 @@ const groupEventsByWeek = (events) => {
     .filter(g => g.events.length > 0);
 };
 
+// Szuka najbliższego miesiąca (do maxAhead miesięcy do przodu) z ≥ 1 wydarzeniem dziennym.
+// Zwraca { year, month } lub null.
+const findNextNonEmptyMonth = (allEvents, viewYear, viewMonth, maxAhead = 12) => {
+  for (let i = 1; i <= maxAhead; i++) {
+    let m = viewMonth + i;
+    let y = viewYear;
+    while (m > 12) { m -= 12; y++; }
+    const has = allEvents.some(e => e.precision === "day" && e.month === m);
+    if (has) return { year: y, month: m };
+  }
+  return null;
+};
+
 /* ====================================================================
    BROWSE (galeria osób z filtrami)
    ==================================================================== */
@@ -4227,19 +4240,41 @@ const Calendar = ({ onSelect }) => {
       <YearOnlySection events={yearOnlyEvents} viewYear={viewYear} onSelect={onSelect}/>
 
       {monthEvents.length === 0 && yearOnlyEvents.length === 0 && (
-        <CalendarEmpty viewMonth={viewMonth} viewYear={viewYear}/>
+        <CalendarEmpty
+          viewMonth={viewMonth}
+          viewYear={viewYear}
+          allEvents={allEvents}
+          onMonthChange={(y, m) => { setViewYear(y); setViewMonth(m); }}
+        />
       )}
     </div>
   );
 };
 
-const CalendarEmpty = ({ viewMonth, viewYear }) => (
-  <div className="panel cal-empty-panel">
-    <p className="cal-empty">
-      W <strong>{POLISH_MONTHS_NOMINATIVE[viewMonth - 1]} {viewYear}</strong> nie odnotowano żadnej rocznicy z dokładnością do dnia ani okrągłej rocznicy rocznej. Spróbuj innego miesiąca lub roku.
-    </p>
-  </div>
-);
+const CalendarEmpty = ({ viewMonth, viewYear, allEvents, onMonthChange }) => {
+  const suggestion = useMemo(
+    () => findNextNonEmptyMonth(allEvents, viewYear, viewMonth),
+    [allEvents, viewYear, viewMonth]
+  );
+  return (
+    <div className="panel cal-empty-panel">
+      <p className="cal-empty">
+        W <strong>{POLISH_MONTHS_NOMINATIVE[viewMonth - 1]} {viewYear}</strong> nie odnotowano żadnej rocznicy z dokładnością do dnia ani okrągłej rocznicy rocznej.
+      </p>
+      {suggestion && (
+        <p style={{marginTop:"10px",textAlign:"center"}}>
+          <button
+            className="toolbar-btn"
+            style={{fontSize:"13px"}}
+            onClick={() => onMonthChange(suggestion.year, suggestion.month)}
+          >
+            Spróbuj {POLISH_MONTHS_NOMINATIVE[suggestion.month - 1]} {suggestion.year} →
+          </button>
+        </p>
+      )}
+    </div>
+  );
+};
 
 const MonthSection = ({ events, viewMonth, viewYear, todayDay, onSelect }) => {
   if (events.length === 0) return null;
