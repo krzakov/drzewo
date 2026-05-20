@@ -567,6 +567,13 @@
   }
   .person-card .pc-span .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--ink-4); }
   .person-card .pc-age { color: var(--ink-3); }
+  .person-card .pc-dates {
+    margin-top: 4px;
+    font-size: 12px; color: var(--ink-3);
+    display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+  .person-card .pc-dates .dot { width: 3px; height: 3px; border-radius: 50%; background: var(--ink-4); }
 
   .bday-banner {
     background: var(--gold-soft);
@@ -2311,6 +2318,8 @@ const PersonDetail = ({ id, onSelect, selectedId, onBack, canBack, onPhotoOpen }
   const photoSrc = photo?.thumb || null;
   const isBirthday = isBirthdayToday(p);
   const [bdayHint] = useState(() => BDAY_HINTS[Math.floor(Math.random() * BDAY_HINTS.length)]);
+  const birthFull = parseYMD(p.birth?.date);
+  const deathFull = parseYMD(p.death?.date);
 
   return (
     <div className="panel person-card">
@@ -2332,6 +2341,13 @@ const PersonDetail = ({ id, onSelect, selectedId, onBack, canBack, onPhotoOpen }
           <div className="pc-span">
             <span>{lifespan(p)}</span>
             {age != null && !(p.death && age === 0) && <><span className="dot"/><span className="pc-age">{p.death ? `przeżył${p.gender==="F"?"a":""} ${age} ${plurYears(age)}` : `wiek: ${age} ${plurYears(age)}`}</span></>}
+          </div>
+        )}
+        {(birthFull || deathFull) && (
+          <div className="pc-dates">
+            {birthFull && <span>ur. {formatDate(p.birth.date)} {birthFull.y}</span>}
+            {birthFull && deathFull && <span className="dot"/>}
+            {deathFull && <span>zm. {formatDate(p.death.date)} {deathFull.y}</span>}
           </div>
         )}
       </div>
