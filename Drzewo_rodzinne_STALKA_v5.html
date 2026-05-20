@@ -3567,6 +3567,22 @@ const Calendar = ({ onSelect }) => {
   const goToday = () => { setViewMonth(todayMonth); setViewYear(todayYear); };
   const isAtToday = viewYear === todayYear && viewMonth === todayMonth;
 
+  useEffect(() => {
+    const isTypingTarget = (el) => {
+      if (!el) return false;
+      const tag = el.tagName;
+      return tag === "INPUT" || tag === "TEXTAREA" || el.isContentEditable;
+    };
+    const onKey = (ev) => {
+      if (isTypingTarget(document.activeElement)) return;
+      if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+      if (ev.key === "ArrowLeft")  { ev.preventDefault(); goPrev(); }
+      if (ev.key === "ArrowRight") { ev.preventDefault(); goNext(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [viewYear, viewMonth]);
+
   const allEvents = useMemo(buildCalendarEvents, []);
   const monthEvents = useMemo(() => {
     return allEvents
