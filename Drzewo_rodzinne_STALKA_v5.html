@@ -1419,8 +1419,22 @@
   .cal-event-kind { display: flex; justify-content: center; font-size: 14px; }
   .cal-kind-birth { color: var(--warm); }
   .cal-kind-death { color: var(--ink-3); }
-  .cal-event-text { font-family: var(--sans); font-size: 14px; color: var(--ink-2); }
+  .cal-event-text {
+    display: flex; align-items: center; gap: 10px; min-width: 0;
+    font-family: var(--sans); font-size: 14px; color: var(--ink-2);
+  }
+  .cal-event-text > .cal-text-body { flex: 1; min-width: 0; }
   .cal-name { font-family: var(--serif); font-weight: 600; color: var(--ink); }
+  .cal-thumb {
+    flex: 0 0 auto;
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 1.5px solid var(--line-2);
+    background: var(--paper);
+  }
+  .cal-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cal-today-item .cal-thumb { width: 28px; height: 28px; }
 
   .cal-anniv-badge {
     font-family: var(--sans); font-weight: 700; font-size: 11px;
@@ -3801,6 +3815,7 @@ const TodayCard = ({ events, todayDay, todayMonth, onSelect }) => {
           const isLiving = kind === "birth" && !person.death;
           const fem = person.gender === "F" ? "a" : "";
           const name = displayName(person);
+          const photoSrc = PHOTOS[person.id]?.thumb || null;
           let text;
           if (kind === "birth" && isLiving) {
             text = <><strong className="cal-name">{name}</strong> kończy {yearsAgo} {plurYears(yearsAgo)}</>;
@@ -3819,6 +3834,9 @@ const TodayCard = ({ events, todayDay, todayMonth, onSelect }) => {
               <span className="cal-event-kind" aria-hidden="true">
                 {kind === "birth" ? <span className="cal-kind-birth">★</span> : <span className="cal-kind-death">✦</span>}
               </span>
+              {photoSrc && (
+                <span className="cal-thumb"><img src={photoSrc} alt="" loading="lazy"/></span>
+              )}
               <span>{text}</span>
             </button>
           );
@@ -3868,6 +3886,7 @@ const EventRow = ({ event, isToday, onSelect }) => {
   const isLiving = kind === "birth" && !person.death;
   const fem = person.gender === "F" ? "a" : "";
   const name = displayName(person);
+  const photoSrc = PHOTOS[person.id]?.thumb || null;
   const monthNameDopelniacz = ["stycznia","lutego","marca","kwietnia","maja","czerwca","lipca","sierpnia","września","października","listopada","grudnia"][event.month - 1];
 
   let text;
@@ -3896,7 +3915,10 @@ const EventRow = ({ event, isToday, onSelect }) => {
       <div className="cal-event-kind" aria-hidden="true">
         {kind === "birth" ? <span className="cal-kind-birth">★</span> : <span className="cal-kind-death">✦</span>}
       </div>
-      <div className="cal-event-text">{text}</div>
+      <div className="cal-event-text">
+        {photoSrc && <div className="cal-thumb"><img src={photoSrc} alt="" loading="lazy"/></div>}
+        <span className="cal-text-body">{text}</span>
+      </div>
       {tier && <div className={`cal-anniv-badge cal-anniv-tier-${tier}`}>{yearsAgo} {plurYears(yearsAgo)}</div>}
     </div>
   );
@@ -3920,6 +3942,7 @@ const YearOnlySection = ({ events, viewYear, onSelect }) => {
           const tier = anniversaryTier(yearsAgo);
           const isLiving = kind === "birth" && !person.death;
           const name = displayName(person);
+          const photoSrc = PHOTOS[person.id]?.thumb || null;
           let text;
           if (kind === "birth" && isLiving) {
             text = <><strong className="cal-name">{name}</strong> — {yearsAgo}. rocznica urodzin (ur. {year})</>;
@@ -3943,7 +3966,10 @@ const YearOnlySection = ({ events, viewYear, onSelect }) => {
               <div className="cal-event-kind" aria-hidden="true">
                 {kind === "birth" ? <span className="cal-kind-birth">★</span> : <span className="cal-kind-death">✦</span>}
               </div>
-              <div className="cal-event-text">{text}</div>
+              <div className="cal-event-text">
+                {photoSrc && <div className="cal-thumb"><img src={photoSrc} alt="" loading="lazy"/></div>}
+                <span className="cal-text-body">{text}</span>
+              </div>
             </div>
           );
         })}
