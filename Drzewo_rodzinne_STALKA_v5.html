@@ -57,8 +57,6 @@
     --cal-hero-border:     oklch(0.84 0.065 68);
     --cal-tier-100-edge:   oklch(0.72 0.14 82);
     --cal-tier-50-edge:    oklch(0.64 0.13 52);
-    --cal-strip-today:     oklch(0.86 0.07 68);
-    --cal-strip-grid:      oklch(0.91 0.008 75);
     --cal-kind-birth-ink:  oklch(0.55 0.14 48);
     --cal-kind-death-ink:  oklch(0.50 0.012 58);
   }
@@ -104,8 +102,6 @@
       --cal-hero-border:     #c9a97a;
       --cal-tier-100-edge:   #b8922a;
       --cal-tier-50-edge:    #a06432;
-      --cal-strip-today:     #d9b882;
-      --cal-strip-grid:      #e4ddd1;
       --cal-kind-birth-ink:  #b05c38;
       --cal-kind-death-ink:  #6e6660;
     }
@@ -1578,75 +1574,6 @@
   @media (max-width: 520px) {
     .cal-hero { flex-direction: column; }
     .cal-hero-photo { width: 80px; height: 80px; }
-  }
-  /* MonthStrip */
-  .cal-strip-wrap {
-    background: var(--paper-2);
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 12px 14px 10px;
-  }
-  .cal-strip {
-    display: flex;
-    gap: 0;
-    border-bottom: 1px solid var(--cal-strip-grid);
-    padding-bottom: 8px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .cal-strip::-webkit-scrollbar { display: none; }
-  .cal-strip-day {
-    flex: 1 0 0;
-    min-width: 24px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    padding: 0 1px;
-    cursor: default;
-    position: relative;
-  }
-  .cal-strip-day--has-events { cursor: pointer; }
-  .cal-strip-day--today::before {
-    content: "";
-    position: absolute;
-    inset: -12px 0 -9px;
-    background: var(--cal-strip-today);
-    opacity: 0.25;
-    border-radius: 4px;
-    pointer-events: none;
-  }
-  .cal-strip-num {
-    font-family: var(--sans);
-    font-size: 10px;
-    font-variant-numeric: tabular-nums;
-    color: var(--ink-4);
-    line-height: 1;
-  }
-  .cal-strip-day--today .cal-strip-num { color: var(--warm-ink); font-weight: 700; }
-  .cal-strip-dots { display: flex; flex-direction: column; gap: 2px; align-items: center; min-height: 10px; }
-  .cal-strip-dot {
-    border-radius: 50%;
-    flex-shrink: 0;
-  }
-  .cal-strip-dot--birth { background: var(--cal-kind-birth-ink); }
-  .cal-strip-dot--death { background: var(--cal-kind-death-ink); }
-  .cal-strip-dot--t5   { width: 4px; height: 4px; }
-  .cal-strip-dot--t25  { width: 6px; height: 6px; }
-  .cal-strip-dot--t50  { width: 7px; height: 7px; }
-  .cal-strip-dot--t100 { width: 8px; height: 8px; outline: 1.5px solid var(--cal-kind-birth-ink); outline-offset: 1px; }
-  .cal-strip-dot--t100.cal-strip-dot--death { outline-color: var(--cal-kind-death-ink); }
-  @media (prefers-reduced-motion: no-preference) {
-    .cal-strip-day--has-events:hover .cal-strip-num { color: var(--warm-ink); }
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .cal-event-row--flash {
-      animation: cal-flash 1.2s ease forwards;
-    }
-    @keyframes cal-flash {
-      0%   { background: var(--warm-soft); }
-      100% { background: transparent; }
-    }
   }
 </style>
 </head>
@@ -3971,62 +3898,6 @@ const Browse = ({ onSelect, selectedId }) => {
    CALENDAR — zakładka „cal", widok rocznic z dokładnością do dnia
    oraz okrągłych rocznic rocznych (tylko-rok).
    ==================================================================== */
-const MonthStrip = ({ viewYear, viewMonth, monthEvents, isAtToday, todayDay, onDayClick }) => {
-  const daysInMonth = new Date(viewYear, viewMonth, 0).getDate();
-
-  // Indeks wydarzeń per dzień
-  const byDay = useMemo(() => {
-    const map = {};
-    monthEvents.forEach(e => {
-      if (!map[e.day]) map[e.day] = [];
-      map[e.day].push(e);
-    });
-    return map;
-  }, [monthEvents]);
-
-  const dotClass = (e) => {
-    const tier = anniversaryTier(e.yearsAgo);
-    const t = tier === "100" ? "t100" : tier === "50" ? "t50" : tier === "25" ? "t25" : "t5";
-    return `cal-strip-dot cal-strip-dot--${e.kind} cal-strip-dot--${t}`;
-  };
-
-  return (
-    <div className="cal-strip-wrap">
-      <div className="cal-strip" role="group" aria-label={`Dni miesiąca ${POLISH_MONTHS_NOMINATIVE[viewMonth - 1]} ${viewYear}`}>
-        {Array.from({ length: daysInMonth }, (_, i) => {
-          const d = i + 1;
-          const events = byDay[d] || [];
-          const isToday = isAtToday && d === todayDay;
-          const hasEvents = events.length > 0;
-          const visible = events.slice(0, 3);
-          const dayClasses = [
-            "cal-strip-day",
-            isToday ? "cal-strip-day--today" : "",
-            hasEvents ? "cal-strip-day--has-events" : "",
-          ].filter(Boolean).join(" ");
-
-          return (
-            <div
-              key={d}
-              className={dayClasses}
-              onClick={hasEvents ? () => onDayClick(d) : undefined}
-              aria-hidden={!hasEvents}
-              title={hasEvents ? events.map(e => displayName(e.person)).join(", ") : undefined}
-            >
-              <span className="cal-strip-num">{d}</span>
-              <div className="cal-strip-dots">
-                {visible.map((e, j) => (
-                  <div key={j} className={dotClass(e)}/>
-                ))}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-};
-
 const MonthHero = ({ event, isAtToday, todayDay, viewYear, viewMonth, onSelect }) => {
   const { kind, person, day, yearsAgo, year } = event;
   const isToday = isAtToday && day === todayDay;
@@ -4193,16 +4064,6 @@ const Calendar = ({ onSelect }) => {
     [monthEvents, isAtToday, todayDay]
   );
 
-  const flashDay = React.useCallback((day) => {
-    const row = document.querySelector(`[data-cal-day="${day}"]`);
-    if (!row) return;
-    row.scrollIntoView({ block: "center", behavior: "smooth" });
-    row.classList.remove("cal-event-row--flash");
-    void row.offsetWidth; // force reflow
-    row.classList.add("cal-event-row--flash");
-    setTimeout(() => row.classList.remove("cal-event-row--flash"), 1300);
-  }, []);
-
   return (
     <div className="cal-root">
       <MonthHeader
@@ -4225,17 +4086,6 @@ const Calendar = ({ onSelect }) => {
           onSelect={onSelect}
         />
       )}
-      {monthEvents.length > 0 && (
-        <MonthStrip
-          viewYear={viewYear}
-          viewMonth={viewMonth}
-          monthEvents={monthEvents}
-          isAtToday={isAtToday}
-          todayDay={todayDay}
-          onDayClick={flashDay}
-        />
-      )}
-
       <MonthSection
         events={monthEvents}
         viewMonth={viewMonth}
@@ -4341,7 +4191,6 @@ const EventRow = ({ event, isToday, onSelect }) => {
       className={`cal-event-row${isToday ? " cal-event-row--today" : ""}`}
       role="button"
       tabIndex={0}
-      data-cal-day={day}
       onClick={() => onSelect(person.id)}
       onKeyDown={(ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); onSelect(person.id); } }}
     >
