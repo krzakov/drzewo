@@ -3580,6 +3580,14 @@ const Calendar = ({ onSelect }) => {
       });
   }, [allEvents, viewMonth, viewYear]);
 
+  const todayEvents = useMemo(() => {
+    if (!isAtToday) return [];
+    return allEvents
+      .filter(e => e.precision === "day" && e.month === todayMonth && e.day === todayDay)
+      .map(e => ({ ...e, yearsAgo: todayYear - e.year }))
+      .sort((a, b) => a.kind === b.kind ? a.year - b.year : (a.kind === "birth" ? -1 : 1));
+  }, [allEvents, isAtToday, todayMonth, todayDay, todayYear]);
+
   const yearOnlyEvents = useMemo(() => {
     return allEvents
       .filter(e => e.precision === "year" && isRoundAnniversary(viewYear - e.year))
@@ -3618,6 +3626,10 @@ const Calendar = ({ onSelect }) => {
         </div>
       </div>
 
+      {todayEvents.length > 0 && (
+        <TodayCard events={todayEvents} todayDay={todayDay} todayMonth={todayMonth} onSelect={onSelect}/>
+      )}
+
       <MonthSection
         events={monthEvents}
         viewMonth={viewMonth}
@@ -3627,6 +3639,47 @@ const Calendar = ({ onSelect }) => {
       />
 
       <YearOnlySection events={yearOnlyEvents} viewYear={viewYear} onSelect={onSelect}/>
+    </div>
+  );
+};
+
+const TodayCard = ({ events, todayDay, todayMonth, onSelect }) => {
+  const monthName = ["stycznia","lutego","marca","kwietnia","maja","czerwca","lipca","sierpnia","września","października","listopada","grudnia"][todayMonth - 1];
+  return (
+    <div className="cal-today-card">
+      <div className="cal-today-head">
+        <span className="cal-today-label">Dziś</span>
+        <span className="cal-today-date">{todayDay} {monthName}</span>
+      </div>
+      <div className="cal-today-list">
+        {events.map((e, i) => {
+          const { kind, person, year, yearsAgo } = e;
+          const isLiving = kind === "birth" && !person.death;
+          const fem = person.gender === "F" ? "a" : "";
+          const name = displayName(person);
+          let text;
+          if (kind === "birth" && isLiving) {
+            text = <><strong className="cal-name">{name}</strong> kończy {yearsAgo} {plurYears(yearsAgo)}</>;
+          } else if (kind === "birth") {
+            text = <><strong className="cal-name">{name}</strong> obchodził{fem}by {yearsAgo}. urodziny (ur. {year}{person.death ? `, zm. ${yearNum(person.death.date)}` : ""})</>;
+          } else {
+            text = <>{yearsAgo}. rocznica śmierci <strong className="cal-name">{name}</strong> (zm. {year})</>;
+          }
+          return (
+            <button
+              key={`${e.personId}-${e.kind}-${i}`}
+              className="cal-today-item"
+              onClick={() => onSelect(person.id)}
+              type="button"
+            >
+              <span className="cal-event-kind" aria-hidden="true">
+                {kind === "birth" ? <span className="cal-kind-birth">★</span> : <span className="cal-kind-death">✦</span>}
+              </span>
+              <span>{text}</span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 };
