@@ -3567,6 +3567,19 @@ const Calendar = ({ onSelect }) => {
   const goToday = () => { setViewMonth(todayMonth); setViewYear(todayYear); };
   const isAtToday = viewYear === todayYear && viewMonth === todayMonth;
 
+  const allEvents = useMemo(buildCalendarEvents, []);
+  const monthEvents = useMemo(() => {
+    return allEvents
+      .filter(e => e.precision === "day" && e.month === viewMonth)
+      .map(e => ({ ...e, yearsAgo: viewYear - e.year }))
+      .sort((a, b) => {
+        if (a.day !== b.day) return a.day - b.day;
+        // Tie-breaker: birth przed death, potem rok ASC
+        if (a.kind !== b.kind) return a.kind === "birth" ? -1 : 1;
+        return a.year - b.year;
+      });
+  }, [allEvents, viewMonth, viewYear]);
+
   return (
     <div className="cal-root">
       <div className="panel">
@@ -3591,10 +3604,89 @@ const Calendar = ({ onSelect }) => {
             Dziś
           </button>
         </div>
-        <div className="cal-empty">
-          (lista wydarzeń pojawi się tu w następnym kroku)
+      </div>
+
+      <MonthSection
+        events={monthEvents}
+        viewMonth={viewMonth}
+        viewYear={viewYear}
+        todayDay={isAtToday ? todayDay : null}
+        onSelect={onSelect}
+      />
+    </div>
+  );
+};
+
+const MonthSection = ({ events, viewMonth, viewYear, todayDay, onSelect }) => {
+  if (events.length === 0) {
+    return (
+      <div className="panel">
+        <div className="panel-head">
+          <div>
+            <h3>W tym miesiącu</h3>
+            <div className="sub cal-section-sub">
+              Brak rocznic z dokładnością do dnia w {POLISH_MONTHS_NOMINATIVE[viewMonth - 1]} {viewYear}.
+            </div>
+          </div>
         </div>
       </div>
+    );
+  }
+  return (
+    <div className="panel">
+      <div className="panel-head">
+        <div>
+          <h3>W tym miesiącu</h3>
+          <div className="sub cal-section-sub">
+            {events.length} {events.length === 1 ? "rocznica" : (events.length < 5 ? "rocznice" : "rocznic")} w {POLISH_MONTHS_NOMINATIVE[viewMonth - 1]} {viewYear}
+          </div>
+        </div>
+      </div>
+      <div className="cal-list">
+        {events.map((e, i) => (
+          <EventRow key={`${e.personId}-${e.kind}-${i}`} event={e} isToday={e.day === todayDay} onSelect={onSelect}/>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const EventRow = ({ event, isToday, onSelect }) => {
+  const { kind, person, day, yearsAgo, year } = event;
+  const tier = anniversaryTier(yearsAgo);
+  const isLiving = kind === "birth" && !person.death;
+  const fem = person.gender === "F" ? "a" : "";
+  const name = displayName(person);
+  const monthNameDopelniacz = ["stycznia","lutego","marca","kwietnia","maja","czerwca","lipca","sierpnia","września","października","listopada","grudnia"][event.month - 1];
+
+  let text;
+  if (kind === "birth" && isLiving) {
+    text = <><strong className="cal-name">{name}</strong> kończy {yearsAgo} {plurYears(yearsAgo)}</>;
+  } else if (kind === "birth") {
+    const deathYear = person.death ? yearNum(person.death.date) : null;
+    const life = deathYear ? `${year}–${deathYear}` : `${year}`;
+    text = <><strong className="cal-name">{name}</strong> — {yearsAgo}. rocznica urodzin ({life})</>;
+  } else { // death
+    text = <><strong className="cal-name">{name}</strong> — {yearsAgo}. rocznica śmierci (zm. {year})</>;
+  }
+
+  return (
+    <div
+      className={`cal-event-row ${isToday ? "cal-event-row--today" : ""}`}
+      role="button"
+      tabIndex={0}
+      onClick={() => onSelect(person.id)}
+      onKeyDown={(ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); onSelect(person.id); } }}
+    >
+      <div className="cal-event-day">
+        <strong>{day}</strong>
+        <span className="cal-event-month">{monthNameDopelniacz}</span>
+      </div>
+      <div className="cal-event-kind" aria-hidden="true">
+        {kind === "birth" ? <span className="cal-kind-birth">★</span> : <span className="cal-kind-death">✦</span>}
+      </div>
+      <div className="cal-event-text">{text}</div>
+      {tier && <div className={`cal-anniv-badge cal-anniv-tier-${tier}`}>{yearsAgo} {plurYears(yearsAgo)}</div>}
     </div>
   );
 };
