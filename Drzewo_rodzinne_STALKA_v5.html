@@ -1640,6 +1640,8 @@ const PHOTOS = {
   I225: { thumb: "zdjecia/annastalka1998_thumb.jpg", full: "zdjecia/annastalka1998_full.jpg" },
   I280: { thumb: "zdjecia/gerardskalski_thumb.jpg", full: "zdjecia/gerardskalski_full.jpg" },
   I230: { thumb: "zdjecia/lauradzielinska_thumb.jpg", full: "zdjecia/lauradzielinska_full.jpg" },
+  I228: { thumb: "zdjecia/justynamosekdzielinska_thumb.jpg", full: "zdjecia/justynamosekdzielinska_full.jpg" },
+  I229: { thumb: "zdjecia/michaldzielinski_thumb.jpg", full: "zdjecia/michaldzielinski_full.jpg" },
   I231: { thumb: "zdjecia/leondzielinski_thumb.jpg",  full: "zdjecia/leondzielinski_full.jpg" },
   I232: { thumb: "zdjecia/krzysztofmosek1991_thumb.jpg" },
   I136: { thumb: "zdjecia/renataroganowska_thumb.jpg", full: "zdjecia/renataroganowska_full.jpg" },
@@ -1667,6 +1669,7 @@ const WEDDING_PHOTOS = {
   F074: { thumb: "zdjecia/slub-wladyslaw-jadwiga_2.jpg" },
   F082: { thumb: "zdjecia/slub-pawel-czeslawa_2.jpg" },
   F072: { thumb: "zdjecia/slub-tomasz-danuta_thumb.jpg", full: "zdjecia/slub-tomasz-danuta_full.jpg" },
+  F070: { thumb: "zdjecia/slub-justyna-michal_thumb.jpg", full: "zdjecia/slub-justyna-michal_full.jpg" },
 };
 
 const BDAY_HINTS = [
@@ -4476,7 +4479,7 @@ const Gallery = ({ onSelect }) => {
           {[
             ["all",      "wszystkie",       counts.all],
             ["portrait", "portrety",        counts.portrait],
-            ["wedding",  "zdjęcia ślubne",  counts.wedding],
+            ["wedding",  "zdjęcia par",     counts.wedding],
           ].map(([k, l, c]) => (
             <button key={k} className={`filter-pill ${kindF===k?"on":""}`} onClick={()=>setKindF(k)}>
               {l} <span style={{opacity:0.55}}>·{c}</span>
@@ -4511,7 +4514,7 @@ const Gallery = ({ onSelect }) => {
                 <img src={item.src} alt={item.alt} loading="lazy"/>
                 <span className="gal-badge gal-kind">
                   {item.kind === "wedding" ? <IconHeart size={10}/> : <IconPerson size={10}/>}
-                  {item.kind === "wedding" ? "Ślub" : "Portret"}
+                  {item.kind === "wedding" ? "Para" : "Portret"}
                 </span>
                 {item.gen !== Infinity && <span className="gal-badge gal-gen">pok. {item.gen}</span>}
               </div>
