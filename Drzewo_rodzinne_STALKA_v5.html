@@ -1600,6 +1600,13 @@ const { useState, useMemo, useEffect, useRef } = React;
 const DATA = JSON.parse(document.getElementById("family-data").textContent);
 const { individuals, families, meta } = DATA;
 const INFORMAL_FAMILIES = new Set(["F038", "F040", "F080", "F087"]);
+const isInformal = (fam) => INFORMAL_FAMILIES.has(fam?.id);
+const TAB = { tree: "tree", browse: "browse", gallery: "gallery", cal: "cal", tl: "tl", stats: "stats" };
+const marriageLabel = (fam) => isInformal(fam) ? "Związek" : "Małżeństwo";
+const marriagesLabel = (marriages) => {
+  if (marriages.length === 1) return marriageLabel(marriages[0].family);
+  return marriages.every(m => isInformal(m.family)) ? "Związki" : "Małżeństwa";
+};
 
 /* Portrety osób - zewnętrzne pliki w folderze ./zdjecia/.
    Każda osoba może mieć dwa kadry:
@@ -1697,6 +1704,35 @@ const initialOf = (p) => ((p?.firstName || p?.lastName || "?")[0] || "?").toUppe
 const genderClass = (p, fallback = "") => p?.gender === "F" ? "f" : p?.gender === "M" ? "m" : fallback;
 const decadeOf = (y) => Math.floor(y / 10) * 10;
 const CURRENT_YEAR = new Date().getFullYear();
+// Klawiszowy odpowiednik kliknięcia: Enter/Space na elemencie z role="button".
+const onActivate = (cb) => (e) => {
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); cb(); }
+};
+
+/* Paleta SVG zależna od płci. CSS-owe odpowiedniki (.ag-node, .chip, .pcm-dot)
+   żyją w <style> i są tu zduplikowane intencjonalnie — SVG nie może czytać var(--…)
+   z CSS w sposób, który dałoby się serializować do `fill=...` atrybutu. */
+const GENDER_PALETTE = {
+  F: {
+    mini:       "oklch(0.82 0.05 25)",
+    card:       { fill: "oklch(0.97 0.018 25)", stroke: "oklch(0.78 0.06 25)",  text: "oklch(0.36 0.08 25)" },
+    ribbon:     { fill: "oklch(0.86 0.07 25)",  stroke: "oklch(0.55 0.12 25)" },
+    ribbonText: "oklch(0.30 0.10 25)",
+  },
+  M: {
+    mini:       "oklch(0.82 0.05 240)",
+    card:       { fill: "oklch(0.96 0.018 240)", stroke: "oklch(0.74 0.05 240)", text: "oklch(0.32 0.07 240)" },
+    ribbon:     { fill: "oklch(0.84 0.06 240)",  stroke: "oklch(0.50 0.10 240)" },
+    ribbonText: "oklch(0.28 0.10 240)",
+  },
+};
+const NEUTRAL_PALETTE = {
+  miniMini:    "oklch(0.85 0.02 70)",                              // minimap fallback (hue 70)
+  cardColor:   { fill: "oklch(0.96 0.012 70)", stroke: "oklch(0.78 0.012 70)", text: "oklch(0.32 0.012 70)" }, // colorFor fallback (hue 70)
+  ribbon:      { fill: "oklch(0.86 0.012 60)", stroke: "oklch(0.55 0.012 60)" }, // LifeRibbons fallback (hue 60)
+  ribbonText:  "oklch(0.30 0.02 50)",
+};
+const genderPalette = (g) => GENDER_PALETTE[g] || null;
 const lifespan = (p) => {
   if (!p) return "";
   const b = p.birth ? yearOf(p.birth.date) : null;
@@ -2370,7 +2406,7 @@ const PersonDetail = ({ id, onSelect, onPhotoOpen }) => {
 
       {marriages.length > 0 && (
         <div className="pc-section">
-          <h3><IconHeart size={13}/> {marriages.length === 1 ? (INFORMAL_FAMILIES.has(marriages[0].family.id) ? "Związek" : "Małżeństwo") : (marriages.every(mm => INFORMAL_FAMILIES.has(mm.family.id)) ? "Związki" : "Małżeństwa")}</h3>
+          <h3><IconHeart size={13}/> {marriagesLabel(marriages)}</h3>
           <div>
             {marriages.map((m, i) => {
               const weddingPhoto = WEDDING_PHOTOS[m.family.id] || null;
@@ -2453,6 +2489,12 @@ const cardScaleFor = (w) => w < 420 ? 0.55
                           : w < 1200 ? 0.95
                           : 1;
 
+/* Stałe layoutu drzewa są mutowane przez applyCardScale w odpowiedzi na resize
+   viewportu. Zakładamy, że w jednym momencie istnieje co najwyżej jedna instancja
+   TreeSVG — gdyby pojawiła się druga, recompute jednego widoku potencjalnie
+   wpłynąłby na układ drugiego. Bezpieczniejszą alternatywą byłoby przekazywanie
+   snapshota LAYOUT przez parametry do layoutDescendants/measureCard, ale przy
+   54 punktach odczytu nie wniosłoby to wartości bez wymuszenia drugiej instancji. */
 let CARD_SCALE = cardScaleFor((typeof window !== "undefined") ? window.innerWidth : 1200);
 
 let BOX_W_MIN, BOX_W_MAX, BOX_PAD_X, NAME_FONT, NAME_LH, DATES_LH, BOX_PAD_Y, H_GAP, V_GAP, COUPLE_GAP;
@@ -2908,9 +2950,7 @@ const TreeMinimap = ({ layout, canvasRef, zoom, pad }) => {
         <g transform={`translate(${pad},${pad})`}>
           {layout.nodes.map((n, i) => {
             const p = individuals[n.id];
-            const fill = p?.gender === "F" ? "oklch(0.82 0.05 25)"
-              : p?.gender === "M" ? "oklch(0.82 0.05 240)"
-              : "oklch(0.85 0.02 70)";
+            const fill = genderPalette(p?.gender)?.mini || NEUTRAL_PALETTE.miniMini;
             return (
               <rect key={i} x={n.x} y={n.y} width={n.w} height={n.h} rx={3} ry={3} fill={fill}/>
             );
@@ -3012,9 +3052,7 @@ const TreeSVG = ({ rootId, onSelect, selectedId, zoom, rounded }) => {
 
   const colorFor = (p, isSel) => {
     if (isSel) return { fill: "oklch(0.94 0.05 80)", stroke: "oklch(0.55 0.13 60)", text: "oklch(0.32 0.10 40)" };
-    if (p?.gender === "F") return { fill: "oklch(0.97 0.018 25)", stroke: "oklch(0.78 0.06 25)", text: "oklch(0.36 0.08 25)" };
-    if (p?.gender === "M") return { fill: "oklch(0.96 0.018 240)", stroke: "oklch(0.74 0.05 240)", text: "oklch(0.32 0.07 240)" };
-    return { fill: "oklch(0.96 0.012 70)", stroke: "oklch(0.78 0.012 70)", text: "oklch(0.32 0.012 70)" };
+    return genderPalette(p?.gender)?.card || NEUTRAL_PALETTE.cardColor;
   };
 
   // Krawędź należy do podświetlonej ścieżki, jeśli:
@@ -3123,8 +3161,8 @@ const TreeSVG = ({ rootId, onSelect, selectedId, zoom, rounded }) => {
             const r = f.right.x + f.right.w + padX;
             const b = Math.max(f.left.y + f.left.h, f.right.y + f.right.h) + padY;
             const onPath = pathSet && pathSet.has(f.a) && pathSet.has(f.b);
-            const isInformal = INFORMAL_FAMILIES.has(f.familyId);
-            const baseFill = isInformal ? "oklch(0.94 0.022 70)" : "oklch(0.93 0.038 60)";
+            const informal = INFORMAL_FAMILIES.has(f.familyId);
+            const baseFill = informal ? "oklch(0.94 0.022 70)" : "oklch(0.93 0.038 60)";
             const opacity = dim ? (onPath ? 0.78 : 0.32) : 0.55;
             return (
               <rect key={`couple-frame-${idx}`}
@@ -3256,7 +3294,7 @@ const TreeSVG = ({ rootId, onSelect, selectedId, zoom, rounded }) => {
                  tabIndex={0}
                  role="button"
                  aria-label={displayName(p)}
-                 onKeyDown={(e)=>{ if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(n.id); } }}
+                 onKeyDown={onActivate(() => onSelect(n.id))}
                  style={{opacity, transition:"opacity .18s", outline:"none"}}>
                 <rect width={boxW} height={boxH} rx={9} ry={9} fill={c.fill} stroke={strokeColor} strokeWidth={strokeW}
                       style={{transition:"stroke .18s, stroke-width .18s"}}/>
@@ -3634,10 +3672,9 @@ const LifeRibbons = ({ people, minYear, maxYear, eras, onSelect }) => {
           const x1 = xFor(birth);
           const x2 = xFor(death);
           const ribbonW = Math.max(2, x2 - x1);
-          const fill = p.gender === "F" ? "oklch(0.86 0.07 25)" :
-                       p.gender === "M" ? "oklch(0.84 0.06 240)" : "oklch(0.86 0.012 60)";
-          const stroke = p.gender === "F" ? "oklch(0.55 0.12 25)" :
-                         p.gender === "M" ? "oklch(0.50 0.10 240)" : "oklch(0.55 0.012 60)";
+          const ribbonColors = genderPalette(p.gender)?.ribbon || NEUTRAL_PALETTE.ribbon;
+          const fill = ribbonColors.fill;
+          const stroke = ribbonColors.stroke;
           const ageYears = death - birth;
           return (
             <g key={p.id} className="tl-ribbon-row" onClick={() => onSelect(p.id)}>
@@ -3656,7 +3693,7 @@ const LifeRibbons = ({ people, minYear, maxYear, eras, onSelect }) => {
               {ribbonW > 38 && (
                 <text x={x1 + ribbonW/2} y={y + 16} textAnchor="middle"
                       fontSize="10" fontFamily="Inter, sans-serif" fontWeight="600"
-                      fill={p.gender === "F" ? "oklch(0.30 0.10 25)" : p.gender === "M" ? "oklch(0.28 0.10 240)" : "oklch(0.30 0.02 50)"}>
+                      fill={genderPalette(p.gender)?.ribbonText || NEUTRAL_PALETTE.ribbonText}>
                   {ageYears} {alive ? "lat (żyje)" : ""}
                 </text>
               )}
@@ -3956,7 +3993,7 @@ const MonthHero = ({ event, isAtToday, todayDay, viewYear, viewMonth, onSelect }
       role="button"
       tabIndex={0}
       onClick={() => onSelect(person.id)}
-      onKeyDown={(ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); onSelect(person.id); } }}
+      onKeyDown={onActivate(() => onSelect(person.id))}
       aria-label={`${headline} – otwórz profil`}
     >
       <div className="cal-hero-photo">
@@ -4211,7 +4248,7 @@ const EventRow = ({ event, isToday, onSelect }) => {
       role="button"
       tabIndex={0}
       onClick={() => onSelect(person.id)}
-      onKeyDown={(ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); onSelect(person.id); } }}
+      onKeyDown={onActivate(() => onSelect(person.id))}
     >
       <div className="cal-event-day">
         <strong>{day}</strong>
@@ -4277,7 +4314,7 @@ const YearOnlySection = ({ events, viewYear, onSelect }) => {
               role="button"
               tabIndex={0}
               onClick={() => onSelect(person.id)}
-              onKeyDown={(ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); onSelect(person.id); } }}
+              onKeyDown={onActivate(() => onSelect(person.id))}
             >
               <div className="cal-event-day">
                 <strong>{year}</strong>
@@ -4882,7 +4919,7 @@ const Stats = ({ onSelect }) => {
    ==================================================================== */
 
 function App() {
-  const [tab, setTab] = useState("tree");
+  const [tab, setTab] = useState(TAB.tree);
   const [selectedId, setSelectedId] = useState(null);
   const [history, setHistory] = useState([]);
   const [query, setQuery] = useState("");
@@ -4985,12 +5022,12 @@ function App() {
 
   const galleryCount = Object.keys(PHOTOS).length + Object.keys(WEDDING_PHOTOS).length;
   const tabs = [
-    { id: "tree",    label: "Drzewo",     icon: IconTree },
-    { id: "browse",  label: "Osoby",      icon: IconUsers, count: INDIVIDUAL_COUNT },
-    { id: "gallery", label: "Galeria",    icon: IconCamera, count: galleryCount },
-    { id: "cal",     label: "Kalendarz",  icon: IconCalendar },
-    { id: "tl",      label: "Oś czasu",   icon: IconClock },
-    { id: "stats",   label: "Statystyki", icon: IconChart },
+    { id: TAB.tree,    label: "Drzewo",     icon: IconTree },
+    { id: TAB.browse,  label: "Osoby",      icon: IconUsers, count: INDIVIDUAL_COUNT },
+    { id: TAB.gallery, label: "Galeria",    icon: IconCamera, count: galleryCount },
+    { id: TAB.cal,     label: "Kalendarz",  icon: IconCalendar },
+    { id: TAB.tl,      label: "Oś czasu",   icon: IconClock },
+    { id: TAB.stats,   label: "Statystyki", icon: IconChart },
   ];
 
   return (
@@ -5023,7 +5060,7 @@ function App() {
       </header>
 
       <main>
-        {tab === "tree" && (
+        {tab === TAB.tree && (
           <div className="tree-layout">
             <div className="panel" style={{overflow:"hidden", position:"relative"}}>
               <div className="tree-toolbar">
@@ -5046,23 +5083,23 @@ function App() {
           </div>
         )}
 
-        {tab === "browse" && (
+        {tab === TAB.browse && (
           <Browse onSelect={goTo} selectedId={selectedId}/>
         )}
 
-        {tab === "gallery" && (
+        {tab === TAB.gallery && (
           <Gallery onSelect={goTo}/>
         )}
 
-        {tab === "cal" && (
+        {tab === TAB.cal && (
           <Calendar onSelect={goTo}/>
         )}
 
-        {tab === "tl" && (
+        {tab === TAB.tl && (
           <Timeline onSelect={goTo} filter={tlFilter} setFilter={setTlFilter}/>
         )}
 
-        {tab === "stats" && (
+        {tab === TAB.stats && (
           <Stats onSelect={goTo}/>
         )}
       </main>
