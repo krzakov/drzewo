@@ -2419,7 +2419,7 @@ const PersonDetail = ({ id, onSelect, onPhotoOpen }) => {
               const weddingSrc = weddingPhoto?.thumb || null;
               const weddingAlt = m.spouse ? `Zdjęcie ślubne: ${p.firstName} i ${m.spouse.firstName}` : "Zdjęcie ślubne";
               const weddingTitle = m.spouse
-                ? `Ślub: ${fullName(p)} & ${fullName(m.spouse)}`
+                ? `Para: ${fullName(p)} & ${fullName(m.spouse)}`
                 : "Zdjęcie ślubne";
               return (
               <div key={m.family.id} className="marriage-block">
