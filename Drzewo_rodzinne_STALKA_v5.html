@@ -1590,36 +1590,15 @@
     z-index: 2;
   }
 
-  /* --- Hero tile (2x2 in the bento grid) --- */
+  /* --- Hero tile (same shape as other tiles, marked with warm border) --- */
   .cal-tile--hero {
-    grid-column: span 2;
-    grid-row: span 2;
-    background: var(--cal-hero-bg);
-    border-color: var(--cal-hero-border);
+    border-color: var(--warm-2);
+    border-width: 2px;
+    padding: 0;
   }
   .cal-tile--hero .cal-tile-body {
     background: var(--cal-hero-bg);
     border-top-color: var(--cal-hero-border);
-    padding: 16px 20px 20px;
-    gap: 6px;
-  }
-  .cal-tile--hero .cal-tile-init { font-size: clamp(64px, 14vw, 120px); }
-  .cal-hero-eyebrow {
-    font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
-    color: var(--warm-2);
-  }
-  .cal-hero-headline {
-    font-family: var(--serif); font-size: 22px; font-weight: 600; line-height: 1.2;
-    letter-spacing: -0.005em;
-    margin: 0;
-  }
-  .cal-hero-when { font-size: 13px; color: var(--ink-2); }
-  .cal-hero-dates { font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-  .cal-tile--hero .cal-anniv-badge {
-    align-self: flex-start;
-    margin-top: 4px;
-    font-size: 11.5px;
-    padding: 4px 10px;
   }
 
   /* --- Year-only pills --- */
@@ -1670,27 +1649,7 @@
     margin-left: 2px;
   }
 
-  @media (max-width: 700px) {
-    .cal-bento {
-      grid-template-columns: repeat(2, 1fr);
-    }
-    .cal-tile--hero {
-      grid-column: span 2;
-      grid-row: span 2;
-    }
-    .cal-hero-headline { font-size: 19px; }
-  }
-
   @media (max-width: 440px) {
-    .cal-bento {
-      grid-template-columns: 1fr;
-    }
-    .cal-tile--hero {
-      grid-column: span 1;
-      grid-row: span 2;
-    }
-    .cal-tile--hero .cal-tile-init { font-size: 80px; }
-    .cal-hero-headline { font-size: 18px; }
     .cal-yearonly-pill { font-size: 12px; }
   }
 </style>
@@ -4234,72 +4193,14 @@ const Browse = ({ onSelect, selectedId }) => {
    CALENDAR — zakładka „cal", widok rocznic z dokładnością do dnia
    oraz okrągłych rocznic rocznych (tylko-rok).
    ==================================================================== */
-const MonthHero = ({ event, isAtToday, todayDay, viewYear, viewMonth, onSelect }) => {
-  const { kind, person, day, yearsAgo, year } = event;
-  const isToday = isAtToday && day === todayDay;
-  const isLiving = kind === "birth" && !person.death;
-  const eyebrow = isToday
-    ? (isLiving ? "Dziś są" : "Dziś mija")
-    : (isLiving ? "W tym miesiącu są" : "W tym miesiącu mija");
-  const name = displayName(person);
-  const birthYear = person.birth ? yearNum(person.birth.date) : null;
-  const deathYear = person.death ? yearNum(person.death.date) : null;
-  const photoSrc = PHOTOS[person.id]?.thumb || null;
-  const initial = initialOf(person);
-  const tier = anniversaryTier(yearsAgo);
-
-  let headline;
-  if (kind === "birth" && isLiving) {
-    headline = `${yearsAgo}. urodziny – ${name}`;
-  } else if (kind === "birth") {
-    headline = `${yearsAgo}. rocznica urodzin – ${name}`;
-  } else {
-    headline = `${yearsAgo}. rocznica śmierci – ${name}`;
-  }
-
-  const lifeDates = kind === "birth"
-    ? (deathYear ? `${year}–${deathYear}` : `ur. ${year}`)
-    : (birthYear ? `${birthYear}–${year}` : `zm. ${year}`);
-
-  const whenStr = `${day} ${POLISH_MONTHS_GENITIVE[viewMonth - 1]} ${viewYear}`;
-  const cls = `cal-tile cal-tile--hero cal-tile--${kind}${isToday ? " cal-tile--today" : ""}`;
-
-  return (
-    <div
-      className={cls}
-      role="button"
-      tabIndex={0}
-      onClick={() => onSelect(person.id)}
-      onKeyDown={onActivate(() => onSelect(person.id))}
-      aria-label={`${headline} – otwórz profil`}
-    >
-      <div className="cal-tile-img">
-        {photoSrc
-          ? <img src={photoSrc} alt="" loading="lazy"/>
-          : <span className="cal-tile-init">{initial}</span>
-        }
-      </div>
-      <div className="cal-tile-body">
-        <span className="cal-hero-eyebrow">{eyebrow}</span>
-        <h3 className="cal-hero-headline">{headline}</h3>
-        <span className="cal-hero-when">{whenStr}</span>
-        <span className="cal-hero-dates">{lifeDates}</span>
-        {tier && (
-          <span className={`cal-anniv-badge cal-anniv-tier-${tier}`}>
-            {yearsAgo} {plurYears(yearsAgo)}
-          </span>
-        )}
-      </div>
-    </div>
-  );
-};
 
 /* Pojedynczy kafelek w bento. Renderowany przez MonthBento jako element siatki.
    - 1:1 photo on top (square thumbs from PHOTOS render without further crop)
    - body strip below: day + month, name, short description, optional badge
    - today highlighting: warm body strip + „Dziś" pill on the photo
+   - hero highlighting: warm border + warm body strip (isHero flag)
    - kind (birth/death) only changes the day-number color */
-const EventTile = ({ event, isToday, onSelect }) => {
+const EventTile = ({ event, isToday, isHero, onSelect }) => {
   const { kind, person, day, year, yearsAgo, month } = event;
   const tier = anniversaryTier(yearsAgo);
   const isLiving = kind === "birth" && !person.death;
@@ -4327,6 +4228,7 @@ const EventTile = ({ event, isToday, onSelect }) => {
     "cal-tile",
     `cal-tile--${kind}`,
     isToday ? "cal-tile--today" : "",
+    isHero ? "cal-tile--hero" : "",
   ].filter(Boolean).join(" ");
 
   return (
@@ -4362,35 +4264,26 @@ const EventTile = ({ event, isToday, onSelect }) => {
 };
 
 /* Główna siatka bento zakładki Kalendarz.
-   - Renderuje hero jako pierwsze dziecko siatki (gdy heroEvent != null)
-   - Hero zajmuje 2×2 dzięki klasie cal-tile--hero (zdef. w CSS)
-   - Pozostałe wydarzenia z datą dzienną jako EventTile
-   - Hero jest WYKLUCZONE z reszty (po `personId + kind`), by się nie powtórzyło */
-const MonthBento = ({ events, heroEvent, viewMonth, viewYear, todayDay, isAtToday, onSelect }) => {
+   - Wszystkie wydarzenia z datą dzienną renderowane jako EventTile w równej siatce.
+   - Wybrane przez pickHeroEvent „wydarzenie miesiąca" dostaje flag isHero
+     (akcent na ramce + ciepły pasek body), trafia na początek listy.
+   - Pozostałe — w naturalnej kolejności (rosnąco po dniu). */
+const MonthBento = ({ events, heroEvent, todayDay, isAtToday, onSelect }) => {
   if (events.length === 0) return null;
 
   const heroKey = heroEvent ? `${heroEvent.personId}-${heroEvent.kind}` : null;
-  const restEvents = heroKey
-    ? events.filter(e => `${e.personId}-${e.kind}` !== heroKey)
+  const ordered = heroKey
+    ? [heroEvent, ...events.filter(e => `${e.personId}-${e.kind}` !== heroKey)]
     : events;
 
   return (
     <div className="cal-bento">
-      {heroEvent && (
-        <MonthHero
-          event={heroEvent}
-          isAtToday={isAtToday}
-          todayDay={todayDay}
-          viewYear={viewYear}
-          viewMonth={viewMonth}
-          onSelect={onSelect}
-        />
-      )}
-      {restEvents.map((e, i) => (
+      {ordered.map((e, i) => (
         <EventTile
           key={`${e.personId}-${e.kind}-${i}`}
           event={e}
           isToday={isAtToday && e.day === todayDay}
+          isHero={heroKey != null && `${e.personId}-${e.kind}` === heroKey}
           onSelect={onSelect}
         />
       ))}
@@ -4526,8 +4419,6 @@ const Calendar = ({ onSelect }) => {
       <MonthBento
         events={monthEvents}
         heroEvent={heroEvent}
-        viewMonth={viewMonth}
-        viewYear={viewYear}
         todayDay={isAtToday ? todayDay : null}
         isAtToday={isAtToday}
         onSelect={onSelect}
