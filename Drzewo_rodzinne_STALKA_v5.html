@@ -1593,6 +1593,167 @@
     .cal-hero { flex-direction: column; }
     .cal-hero-photo { width: 80px; height: 80px; }
   }
+
+  /* --- Bento layout (V6 redesign) --- */
+  .cal-bento {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-auto-rows: 342px;
+    gap: 14px;
+  }
+  .cal-tile {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    cursor: pointer;
+    transition: box-shadow 0.15s, transform 0.15s, border-color 0.15s;
+  }
+  .cal-tile:hover { box-shadow: var(--shadow-md); border-color: var(--ink-4); transform: translateY(-1px); }
+  .cal-tile:focus { outline: 2px solid var(--warm); outline-offset: 2px; }
+  .cal-tile-img {
+    aspect-ratio: 1 / 1;
+    width: 100%;
+    flex: 0 0 auto;
+    background: var(--paper-3);
+    position: relative;
+    overflow: hidden;
+  }
+  .cal-tile-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cal-tile-init {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--serif); font-size: 64px; color: var(--ink-4);
+  }
+  .cal-tile-body {
+    padding: 12px 14px 14px;
+    background: var(--paper);
+    border-top: 1px solid var(--line);
+    display: flex; flex-direction: column; gap: 3px;
+    flex: 1 1 auto;
+    position: relative;
+  }
+  .cal-tile-day { display: flex; align-items: baseline; gap: 5px; font-family: var(--serif); color: var(--ink); }
+  .cal-tile-day .d { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
+  .cal-tile-day .mo { font-size: 12px; color: var(--ink-3); }
+  .cal-tile--birth .cal-tile-day .d { color: var(--cal-kind-birth-ink); }
+  .cal-tile--death .cal-tile-day .d { color: var(--cal-kind-death-ink); }
+  .cal-tile-name {
+    font-family: var(--serif); font-size: 14px; font-weight: 600;
+    margin-top: 2px; line-height: 1.2;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .cal-tile-desc {
+    font-size: 11.5px; color: var(--ink-3);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .cal-tile-badge {
+    position: absolute; top: 10px; right: 10px;
+    font-size: 10.5px; font-weight: 700;
+    padding: 4px 9px; border-radius: 999px;
+    z-index: 2;
+    box-shadow: 0 2px 6px oklch(0.20 0.02 60 / 0.18);
+  }
+
+  .cal-tile--today .cal-tile-body {
+    background: var(--cal-hero-bg);
+    border-top-color: var(--cal-hero-border);
+  }
+  .cal-tile--today::before {
+    content: "Dziś";
+    position: absolute;
+    top: 10px; left: 10px;
+    background: var(--warm);
+    color: white;
+    font-size: 10.5px; font-weight: 700;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 4px 9px; border-radius: 999px;
+    box-shadow: var(--shadow-xs);
+    z-index: 2;
+  }
+
+  /* --- Hero tile (2x2 in the bento grid) --- */
+  .cal-tile--hero {
+    grid-column: span 2;
+    grid-row: span 2;
+    background: var(--cal-hero-bg);
+    border-color: var(--cal-hero-border);
+  }
+  .cal-tile--hero .cal-tile-body {
+    background: var(--cal-hero-bg);
+    border-top-color: var(--cal-hero-border);
+    padding: 16px 20px 20px;
+    gap: 6px;
+  }
+  .cal-tile--hero .cal-tile-init { font-size: clamp(64px, 14vw, 120px); }
+  .cal-hero-eyebrow {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--warm-2);
+  }
+  .cal-hero-headline {
+    font-family: var(--serif); font-size: 22px; font-weight: 600; line-height: 1.2;
+    letter-spacing: -0.005em;
+    margin: 0;
+  }
+  .cal-hero-when { font-size: 13px; color: var(--ink-2); }
+  .cal-hero-dates { font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .cal-tile--hero .cal-anniv-badge {
+    align-self: flex-start;
+    margin-top: 4px;
+    font-size: 11.5px;
+    padding: 4px 10px;
+  }
+
+  /* --- Year-only pills --- */
+  .cal-yearonly {
+    margin-top: 4px;
+  }
+  .cal-yearonly-h {
+    font-family: var(--serif);
+    font-size: 14px;
+    color: var(--ink-2);
+    font-weight: 600;
+    margin: 0 0 10px;
+  }
+  .cal-yearonly-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .cal-yearonly-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--paper-2);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 6px 14px 6px 6px;
+    font: inherit;
+    font-size: 12.5px;
+    color: var(--ink-2);
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .cal-yearonly-pill:hover { background: var(--paper-3); border-color: var(--ink-4); }
+  .cal-yearonly-pill:focus { outline: 2px solid var(--warm); outline-offset: 2px; }
+  .cal-yearonly-pill .av {
+    width: 30px; height: 30px; border-radius: 50%; overflow: hidden;
+    background: var(--paper-4);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--serif); color: var(--ink-3); font-size: 14px;
+    flex-shrink: 0;
+  }
+  .cal-yearonly-pill .av img { width: 100%; height: 100%; object-fit: cover; }
+  .cal-yearonly-pill .nm { font-family: var(--serif); font-weight: 600; color: var(--ink); }
+  .cal-yearonly-pill .meta { color: var(--ink-3); }
+  .cal-yearonly-pill .b {
+    font-size: 10.5px; font-weight: 700;
+    padding: 3px 8px; border-radius: 999px;
+    margin-left: 2px;
+  }
 </style>
 </head>
 <body>
