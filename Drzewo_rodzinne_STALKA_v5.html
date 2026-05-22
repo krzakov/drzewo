@@ -1427,66 +1427,6 @@
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.01em;
   }
-  .cal-list { display: flex; flex-direction: column; }
-  .cal-event-row {
-    display: grid;
-    grid-template-columns: 56px 20px 56px 1fr auto;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    border-bottom: 1px solid var(--line);
-    cursor: pointer;
-    transition: background 0.12s ease;
-  }
-  .cal-event-row:last-child { border-bottom: 0; }
-  .cal-event-row:hover { background: var(--paper-3); }
-  .cal-event-row:focus { outline: 2px solid var(--warm); outline-offset: -2px; }
-  .cal-event-row--today {
-    border-left: 3px solid var(--warm);
-    padding-left: 9px;
-    background: var(--warm-soft);
-  }
-  .cal-event-day {
-    display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1;
-    font-variant-numeric: tabular-nums;
-  }
-  .cal-event-day strong { font-size: 22px; font-family: var(--serif); color: var(--ink); }
-  .cal-event-month { font-size: 11px; color: var(--ink-3); text-transform: lowercase; }
-  .cal-event-kind { display: flex; justify-content: center; font-size: 16px; }
-  .cal-kind-birth { color: var(--cal-kind-birth-ink); }
-  .cal-kind-death { color: var(--cal-kind-death-ink); }
-  .cal-event-text {
-    display: flex; align-items: center; gap: 10px; min-width: 0;
-    font-family: var(--sans); font-size: 14px; color: var(--ink-2);
-  }
-  .cal-event-text > .cal-text-body { flex: 1; min-width: 0; }
-  .cal-name { font-family: var(--serif); font-weight: 600; color: var(--ink); font-size: 15px; }
-  .cal-thumb {
-    flex: 0 0 auto;
-    width: 56px; height: 56px;
-    border-radius: 50%;
-    overflow: hidden;
-    border: 1.5px solid var(--line-2);
-    background: var(--paper-3);
-    display: flex; align-items: center; justify-content: center;
-  }
-  .cal-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .cal-thumb-initial {
-    font-family: var(--serif);
-    font-size: 20px;
-    font-weight: 600;
-    color: var(--ink-3);
-  }
-  .cal-event-desc { font-size: 12px; color: var(--ink-3); }
-  .cal-week-label {
-    padding: 8px 12px 4px;
-    font-family: var(--serif);
-    font-size: 12px;
-    color: var(--ink-3);
-    border-bottom: 1px solid var(--line);
-  }
-  .cal-week-label:first-child { padding-top: 4px; }
-
   .cal-anniv-badge {
     font-family: var(--sans); font-weight: 800; font-size: 11px;
     padding: 3px 10px; border-radius: 999px;
@@ -1516,11 +1456,6 @@
     font-weight: 700;
   }
 
-  .cal-section-sub { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
-  .cal-year-row { opacity: 0.82; }
-  .cal-year-row:hover { opacity: 1; background: var(--paper-3); }
-  .cal-year-row .cal-event-day strong { font-size: 18px; color: var(--ink-2); }
-
   .cal-empty-panel { padding: 24px; }
   .cal-empty {
     font-family: var(--sans);
@@ -1528,70 +1463,6 @@
     color: var(--ink-3);
     text-align: center;
     margin: 0;
-  }
-  /* MonthHero */
-  .cal-hero {
-    background: var(--cal-hero-bg);
-    border: 1px solid var(--cal-hero-border);
-    border-radius: 10px;
-    padding: 20px;
-    display: flex;
-    gap: 20px;
-    align-items: flex-start;
-    cursor: pointer;
-    transition: box-shadow 0.15s ease;
-  }
-  .cal-hero:hover { box-shadow: var(--shadow-sm); }
-  .cal-hero:focus { outline: 2px solid var(--warm); outline-offset: 2px; }
-  .cal-hero-photo {
-    flex: 0 0 auto;
-    width: 120px; height: 120px;
-    border-radius: 6px;
-    overflow: hidden;
-    background: var(--paper-3);
-    border: 1.5px solid var(--line);
-    display: flex; align-items: center; justify-content: center;
-  }
-  .cal-hero-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .cal-hero-initials {
-    font-family: var(--serif);
-    font-size: 40px;
-    font-weight: 600;
-    color: var(--ink-3);
-  }
-  .cal-hero-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-  .cal-hero-eyebrow {
-    font-family: var(--sans);
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    font-weight: 700;
-    color: var(--warm-ink);
-  }
-  .cal-hero-headline {
-    font-family: var(--serif);
-    font-size: 22px;
-    font-weight: 600;
-    line-height: 1.2;
-    color: var(--ink);
-    margin: 0;
-  }
-  .cal-hero-dates {
-    font-family: var(--sans);
-    font-size: 13px;
-    color: var(--ink-2);
-    font-variant-numeric: tabular-nums;
-  }
-  .cal-hero-when {
-    font-family: var(--sans);
-    font-size: 12px;
-    color: var(--ink-3);
-    font-variant-numeric: tabular-nums;
-    margin-top: auto;
-  }
-  @media (max-width: 520px) {
-    .cal-hero { flex-direction: column; }
-    .cal-hero-photo { width: 80px; height: 80px; }
   }
 
   /* --- Bento layout (V6 redesign) --- */
