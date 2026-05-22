@@ -1380,7 +1380,14 @@
   }
 
   /* === Calendar (zakładka „cal") === */
-  .cal-root { display: flex; flex-direction: column; gap: 12px; }
+  .cal-root {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 1180px;
+    width: 100%;
+    margin: 0 auto;
+  }
   .cal-toolbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-bottom: 4px; }
   .cal-month-block { display: flex; flex-direction: column; gap: 3px; }
   .cal-month-title {
