@@ -111,19 +111,18 @@ Key pieces and why they exist:
 
 ## Calendar widget (zakładka „cal")
 
-The "Kalendarz" tab is an **editorial almanac** — a month-by-month anniversary browser styled like a family album. It is **purely derived from `individuals[].birth.date` and `individuals[].death.date`** — no separate event store. The data layer is unchanged from the original implementation; only the presentation layer was redesigned (2026-05-20).
+The "Kalendarz" tab is an **editorial bento** of family anniversaries — a 4-column grid of square-photo tiles where the top anniversary of the month occupies a 2×2 hero tile and the rest fill 1×1 tiles. It is **purely derived from `individuals[].birth.date` and `individuals[].death.date`** — no separate event store. The data layer is unchanged from prior iterations; only the presentation layer was rewritten (2026-05-22).
 
 ### Component tree
 
 ```
 Calendar
-├── MonthHeader           // large serif month title (32px) + event count sub-line + prev/Dziś/next nav
-├── MonthHero?            // conditional: round anniversary (tier ≥ 25) as hero card
-├── MonthSection
-│   └── WeekGroup × n     // 1-7, 8-14, 15-21, 22-28, 29-31 — empty weeks omitted
-│       └── EventRow × n
-├── YearOnlySection?      // round year-only anniversaries; softer styling (opacity 0.82)
-└── CalendarEmpty?        // with next-non-empty-month suggestion link (up to 12 months ahead)
+├── MonthHeader              // large serif month title + event count + prev/Dziś/next nav
+├── MonthBento               // 4×N CSS grid; renders nothing when monthEvents is empty
+│   ├── MonthHero?           //  hero anniversary as first child (2×2), only when pickHeroEvent returns ≥ tier 25
+│   └── EventTile × n        //  square photo + day/month/name/desc body strip, optional badge top-right
+├── YearOnlySection?         // pill row of round year-only anniversaries (hidden when empty)
+└── CalendarEmpty?           // appears only when both monthEvents and yearOnlyEvents are empty
 ```
 
 ### Key helpers (module-level, near `formatDate`)
@@ -131,49 +130,59 @@ Calendar
 - `buildCalendarEvents()` — walks `individuals`, emits `{ kind, precision, personId, person, year, month?, day? }`.
 - `isRoundAnniversary(n)` — `n > 0 && n % 5 === 0`.
 - `anniversaryTier(n)` — returns `"100"|"50"|"25"|"5"|null`. ×100/×125 → tier 100; ×50 → tier 50; ×25 → tier 25; ×5 → tier 5.
-- `pickHeroEvent(monthEvents, isAtToday, todayDay)` — returns best tier ≥ 25 event for `MonthHero`, or `null`. Priority: today > nearest future day > highest tier > earliest day.
-- `groupEventsByWeek(events)` — returns `[{ label, events }]` for buckets 1-7, 8-14, 15-21, 22-28, 29-31; empty buckets omitted.
+- `pickHeroEvent(monthEvents, isAtToday, todayDay)` — returns best tier ≥ 25 event, or `null`. Priority: today > nearest future day > highest tier > earliest day. Used by `MonthBento` to decide whether to render `MonthHero` as its first child.
 - `findNextNonEmptyMonth(allEvents, viewYear, viewMonth, maxAhead=12)` — used by `CalendarEmpty` suggestion.
 
-### MonthHero trigger
+`groupEventsByWeek` and the `plurAnniversaries` helper were removed with the bento redesign; week-bucket grouping no longer exists.
 
-Only appears when a day-precise event in the viewed month has `anniversaryTier ≥ 25` (tier "100", "50", or "25"). Today events take priority; otherwise nearest upcoming day in the month; otherwise highest tier in month. Eyebrow: *„Dziś mija"* (today) or *„W tym miesiącu mija"* (other). Most months will NOT show a hero — this is intentional.
+### Bento layout rules
+
+- Grid: `display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 342px; gap: 14px`.
+- Small tile: 1 col × 1 row. Photo `aspect-ratio: 1/1` fills the top; `.cal-tile-body` fills the remaining strip.
+- Hero tile: `grid-column: span 2; grid-row: span 2`. Square photo + tall body strip with `cal-hero-eyebrow`, `cal-hero-headline`, `cal-hero-when`, `cal-hero-dates`, badge.
+- Hero is rendered **inside** `MonthBento` (first child) and **excluded** from the rest of the tile list (matched by `personId + kind`) to prevent duplication.
+- When `pickHeroEvent` returns `null`, no hero is shown — tiles fill the grid uniformly. No "soft hero" is promoted.
+
+### Photo handling
+
+Every photo container is square (`aspect-ratio: 1/1`). Thumbs in `PHOTOS` are already square crops (see "Portrait and wedding photos") so `object-fit: cover` introduces no further clipping. Missing photo → large serif initial centered on `--paper-3` (in the hero, the initial uses `font-size: clamp(64px, 14vw, 120px)`).
 
 ### Today highlighting
 
-When `viewMonth` and `viewYear` match the current month, `MonthSection` passes `todayDay` and each `EventRow` whose `day === todayDay` gets the `.cal-event-row--today` class (warm-soft background + left border). No separate "today" widget is shown when there is no event for today.
+When `viewMonth === currentMonth && viewYear === currentYear`, any tile whose `day === todayDay` gets `cal-tile--today`: warm cream body strip (`--cal-hero-bg`) and a small "Dziś" pill positioned absolutely at the top-left of the photo. The pill draws on `--warm` ink. No separate "today widget" is shown when today has no events.
 
-### EventRow grid
+### Birth / death indicator
 
-`grid-template-columns: 56px 20px 56px 1fr auto` — date | kind-icon | thumbnail | text | badge.
-- 56×56 px square thumbnail (`aspect-ratio:1/1`, `object-fit:cover`, `border-radius:4px`). Fallback: `.cal-thumb-initial` — serif initial letter.
-- Rows in `MonthSection` are grouped by week (`groupEventsByWeek`); week label divs (`cal-week-label`) shown between groups.
+Kind is signalled by the **day-number color only** — `.cal-tile--birth .cal-tile-day .d` uses `--cal-kind-birth-ink`, `.cal-tile--death .cal-tile-day .d` uses `--cal-kind-death-ink`. There is no separate dot, icon, or border. The description line ("rocznica urodzin" / "rocznica śmierci") already makes the kind explicit.
+
+### Anniversary tier badges
+
+Tier badges use existing `.cal-anniv-tier-100 / -50 / -25 / -5` tokens. In `EventTile` and `MonthHero` they receive the additional `.cal-tile-badge` class for absolute positioning (top-right of the photo) and a soft shadow so they read against any photo. In `YearOnlySection` pills the badge sits inline at the end of the pill.
 
 ### YearOnlySection
 
-Softer than day-precise rows: `opacity: 0.82` at rest, full opacity on hover. Year (not day) shown in date column. Same 5-column grid and thumbnail/initials as EventRow. Always has a tier badge (year-only events only appear when `isRoundAnniversary(yearsAgo)` is true).
+A compact pill row under the bento. Each pill: 30×30 round avatar (or initial), serif name, meta text (`N. rocznica urodzin · YYYY`), optional tier badge. Wraps with `flex-wrap`. Shown only when there is at least one round year-only anniversary for the viewed year. Section header serves as both title and count (no separate count line).
 
-### Tier badge styling
+### Responsive
 
-`.cal-anniv-tier-100` and `.cal-anniv-tier-50` use `box-shadow` for a medal effect (`inset 0 1px 0` highlight top + `0 1px 0 var(--cal-tier-*-edge)` shadow bottom). Tokens: `--cal-tier-100-edge`, `--cal-tier-50-edge`.
+- `@media (max-width: 700px)`: 2-col grid; hero spans the whole top (col span 2 × row span 2).
+- `@media (max-width: 440px)`: 1-col grid; hero spans `grid-column: 1 / grid-row: 2`. Pill rows stay wrapped via `flex-wrap`.
 
 ### CSS tokens
 
-New tokens in `:root` (OKLCH + hex fallback in `@supports not`):
-`--cal-hero-bg`, `--cal-hero-border`, `--cal-tier-100-edge`, `--cal-tier-50-edge`,
-`--cal-kind-birth-ink`, `--cal-kind-death-ink`.
+No new tokens introduced in the bento redesign. The grid reuses existing `--cal-hero-*`, `--cal-tier-*`, `--cal-kind-{birth,death}-ink`, `--paper-*`, `--ink-*` from the original calendar palette. Tier-100/-50 medal effect (`box-shadow` highlight + edge) is preserved.
 
-### `POLISH_MONTHS_NOMINATIVE`
+### `POLISH_MONTHS_NOMINATIVE` vs genitive
 
-Separate from the genitive forms in `formatDate`. Toolbar and week labels read „maj 2026" (nominative); event descriptions read „20 maja" (genitive).
+Same convention as before: toolbar / month title uses nominative ("maj 2026"); `EventTile` body strip uses genitive ("12 maja").
 
-### Arrow key navigation
+### Arrow-key navigation
 
-`Calendar` registers a `window keydown` listener for `ArrowLeft`/`ArrowRight`. The listener early-returns when `document.activeElement` is `INPUT`/`TEXTAREA`/`contentEditable`. This was preserved unchanged from the original implementation.
+`Calendar` registers a `window keydown` listener for `ArrowLeft` / `ArrowRight` (with the standard `INPUT`/`TEXTAREA`/`contentEditable` early-return). Unchanged across the redesign.
 
 ### Adding new event types
 
-Extend `buildCalendarEvents` — `MonthHero`, `WeekGroup`, and `YearOnlySection` pick up new events automatically.
+Extend `buildCalendarEvents` — `EventTile`, the hero pick, and `YearOnlySection` all pick up new events automatically. There is no longer a `groupEventsByWeek` step to update.
 
 ## Styling conventions
 
