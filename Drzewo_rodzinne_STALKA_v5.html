@@ -4332,32 +4332,33 @@ const MonthHero = ({ event, isAtToday, todayDay, viewYear, viewMonth, onSelect }
     : (birthYear ? `${birthYear}–${year}` : `zm. ${year}`);
 
   const whenStr = `${day} ${POLISH_MONTHS_GENITIVE[viewMonth - 1]} ${viewYear}`;
+  const cls = `cal-tile cal-tile--hero cal-tile--${kind}${isToday ? " cal-tile--today" : ""}`;
 
   return (
     <div
-      className="cal-hero"
+      className={cls}
       role="button"
       tabIndex={0}
       onClick={() => onSelect(person.id)}
       onKeyDown={onActivate(() => onSelect(person.id))}
       aria-label={`${headline} – otwórz profil`}
     >
-      <div className="cal-hero-photo">
+      <div className="cal-tile-img">
         {photoSrc
           ? <img src={photoSrc} alt="" loading="lazy"/>
-          : <span className="cal-hero-initials">{initial}</span>
+          : <span className="cal-tile-init">{initial}</span>
         }
       </div>
-      <div className="cal-hero-body">
+      <div className="cal-tile-body">
         <span className="cal-hero-eyebrow">{eyebrow}</span>
         <h3 className="cal-hero-headline">{headline}</h3>
+        <span className="cal-hero-when">{whenStr}</span>
         <span className="cal-hero-dates">{lifeDates}</span>
         {tier && (
-          <span className={`cal-anniv-badge cal-anniv-tier-${tier}`} style={{alignSelf:"flex-start"}}>
+          <span className={`cal-anniv-badge cal-anniv-tier-${tier}`}>
             {yearsAgo} {plurYears(yearsAgo)}
           </span>
         )}
-        <span className="cal-hero-when">{whenStr}</span>
       </div>
     </div>
   );
