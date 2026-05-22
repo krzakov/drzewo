@@ -4363,6 +4363,73 @@ const MonthHero = ({ event, isAtToday, todayDay, viewYear, viewMonth, onSelect }
   );
 };
 
+/* Pojedynczy kafelek w bento. Renderowany przez MonthBento jako element siatki.
+   - 1:1 photo on top (square thumbs from PHOTOS render without further crop)
+   - body strip below: day + month, name, short description, optional badge
+   - today highlighting: warm body strip + „Dziś" pill on the photo
+   - kind (birth/death) only changes the day-number color */
+const EventTile = ({ event, isToday, onSelect }) => {
+  const { kind, person, day, year, yearsAgo, month } = event;
+  const tier = anniversaryTier(yearsAgo);
+  const isLiving = kind === "birth" && !person.death;
+  const name = displayName(person);
+  const photoSrc = PHOTOS[person.id]?.thumb || null;
+  const initial = initialOf(person);
+  const monthGenitive = POLISH_MONTHS_GENITIVE[month - 1];
+  const deathYear = person.death ? yearNum(person.death.date) : null;
+  const birthYear = person.birth ? yearNum(person.birth.date) : null;
+
+  let descText;
+  if (kind === "birth" && isLiving) {
+    descText = `${yearsAgo}. urodziny`;
+  } else if (kind === "birth") {
+    descText = deathYear
+      ? `${yearsAgo}. rocznica urodzin · ${year}–${deathYear}`
+      : `${yearsAgo}. rocznica urodzin · ur. ${year}`;
+  } else {
+    descText = birthYear
+      ? `${yearsAgo}. rocznica śmierci · ${birthYear}–${year}`
+      : `${yearsAgo}. rocznica śmierci · zm. ${year}`;
+  }
+
+  const cls = [
+    "cal-tile",
+    `cal-tile--${kind}`,
+    isToday ? "cal-tile--today" : "",
+  ].filter(Boolean).join(" ");
+
+  return (
+    <div
+      className={cls}
+      role="button"
+      tabIndex={0}
+      onClick={() => onSelect(person.id)}
+      onKeyDown={onActivate(() => onSelect(person.id))}
+      aria-label={`${name} – ${descText} – otwórz profil`}
+    >
+      {tier && (
+        <span className={`cal-tile-badge cal-anniv-badge cal-anniv-tier-${tier}`}>
+          {yearsAgo} {plurYears(yearsAgo)}
+        </span>
+      )}
+      <div className="cal-tile-img">
+        {photoSrc
+          ? <img src={photoSrc} alt="" loading="lazy"/>
+          : <span className="cal-tile-init">{initial}</span>
+        }
+      </div>
+      <div className="cal-tile-body">
+        <div className="cal-tile-day">
+          <span className="d">{day}</span>
+          <span className="mo">{monthGenitive}</span>
+        </div>
+        <div className="cal-tile-name">{name}</div>
+        <div className="cal-tile-desc">{descText}</div>
+      </div>
+    </div>
+  );
+};
+
 const MonthHeader = ({ viewMonth, viewYear, monthEvents, yearOnlyEvents, isAtToday, onPrev, onNext, onPrevYear, onNextYear, onToday }) => {
   const total = monthEvents.length + yearOnlyEvents.length;
   const roundCount = monthEvents.filter(e => HERO_TIERS.includes(anniversaryTier(e.yearsAgo))).length
