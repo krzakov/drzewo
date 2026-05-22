@@ -1342,6 +1342,50 @@
   .surname-row .bar > div { height: 100%; background: linear-gradient(90deg, var(--warm) 0%, oklch(0.68 0.10 30) 100%); border-radius: 99px; }
   .surname-row .ct { font-variant-numeric: tabular-nums; color: var(--ink-2); text-align: right; }
 
+  /* Gender proportions */
+  .gender-totals {
+    display: flex; gap: 24px;
+    padding: 4px 0 18px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 14px;
+  }
+  .gender-total { display: flex; align-items: baseline; gap: 8px; }
+  .gender-total .dot { width: 8px; height: 8px; border-radius: 50%; align-self: center; }
+  .gender-total--f .dot { background: var(--rose); }
+  .gender-total--m .dot { background: var(--cool); }
+  .gender-label {
+    font-size: 11px; color: var(--ink-3);
+    text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600;
+  }
+  .gender-count {
+    font-family: var(--serif); font-size: 22px; color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .gender-pct { font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .gender-bars { display: flex; flex-direction: column; gap: 8px; }
+  .gender-bar-row {
+    display: grid; grid-template-columns: 56px 1fr 36px;
+    gap: 10px; align-items: center;
+  }
+  .gender-bar-label { font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .gender-bar {
+    display: flex; height: 22px;
+    border-radius: 6px; overflow: hidden;
+    background: var(--paper-2);
+  }
+  .gender-bar-seg {
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; color: var(--paper);
+    font-variant-numeric: tabular-nums; font-weight: 600;
+    overflow: hidden; white-space: nowrap; min-width: 0;
+  }
+  .gender-bar-seg--f { background: var(--rose); }
+  .gender-bar-seg--m { background: var(--cool); }
+  .gender-bar-total {
+    font-size: 12px; color: var(--ink-3);
+    text-align: right; font-variant-numeric: tabular-nums;
+  }
+
   /* === Footer note === */
   .source-note {
     margin-top: 20px;
@@ -3791,6 +3835,8 @@ const plurYears = (n) => pluralPL(n, ["rok", "lata", "lat"]);
 const plurEvents = (n) => pluralPL(n, ["wydarzenie", "wydarzenia", "wydarzeń"]);
 const plurAnniversariesRound = (n) => pluralPL(n, ["okrągła rocznica", "okrągłe rocznice", "okrągłych rocznic"]);
 const plurPhotos = (n) => pluralPL(n, ["zdjęcie", "zdjęcia", "zdjęć"]);
+const plurPersons = (n) => pluralPL(n, ["osoba", "osoby", "osób"]);
+const pctOf = (n, total) => (total > 0 ? Math.round((n / total) * 100) : 0);
 
 /* Wykres gęstości (sparkline) */
 const DensityChart = ({ density, max, minYear, maxYear, eras }) => {
@@ -3960,6 +4006,10 @@ const POLISH_MONTHS_NOMINATIVE = [
 const POLISH_MONTHS_GENITIVE = [
   "stycznia","lutego","marca","kwietnia","maja","czerwca",
   "lipca","sierpnia","września","października","listopada","grudnia"
+];
+const POLISH_MONTHS_SHORT = [
+  "sty","lut","mar","kwi","maj","cze",
+  "lip","sie","wrz","paź","lis","gru"
 ];
 
 const formatDate = (d) => {
@@ -4954,11 +5004,46 @@ const STATS = (() => {
     histMother = histogram(parentAges.F);
   }
 
+  // Urodzenia wg miesiąca — tylko wpisy z miesiącem (YYYY-MM lub YYYY-MM-DD).
+  let monthKnownCount = 0;
+  const monthCounts = Array(12).fill(0);
+  all.forEach(p => {
+    const d = p.birth?.date;
+    if (typeof d !== "string" || d.length < 7) return;
+    const m = parseInt(d.slice(5, 7), 10);
+    if (m >= 1 && m <= 12) { monthCounts[m - 1]++; monthKnownCount++; }
+  });
+  const monthData = POLISH_MONTHS_SHORT.map((label, i) => ({ label, count: monthCounts[i] }));
+
+  // Proporcje płci — ogólne i wg pokoleń.
+  const genderTotals = { F: 0, M: 0 };
+  const genderByGenMap = {};
+  all.forEach(p => {
+    const g = p.gender;
+    if (g !== "F" && g !== "M") return;
+    genderTotals[g]++;
+    const gen = GENERATION[p.id];
+    if (gen == null) return;
+    if (!genderByGenMap[gen]) genderByGenMap[gen] = { F: 0, M: 0 };
+    genderByGenMap[gen][g]++;
+  });
+  const genderByGen = Object.keys(genderByGenMap)
+    .map(g => parseInt(g, 10))
+    .sort((a, b) => a - b)
+    .map(g => ({
+      gen: g,
+      label: `Pok. ${g}`,
+      F: genderByGenMap[g].F,
+      M: genderByGenMap[g].M,
+      total: genderByGenMap[g].F + genderByGenMap[g].M,
+    }));
+
   return {
     all, desc, decadeData, genCounts, genData, youngest, oldestKnown,
     ages, topSurnames, avgLifespan, childrenCounts, avgKidsPerFamily,
     topNamesM, topNamesF, meanFather, meanMother, meanGen, histFather, histMother,
     famsWithKids, totalKids, allParentAges,
+    monthData, monthKnownCount, genderTotals, genderByGen,
   };
 })();
 
@@ -4968,6 +5053,7 @@ const Stats = ({ onSelect }) => {
     ages, topSurnames, avgLifespan, childrenCounts, avgKidsPerFamily,
     topNamesM, topNamesF, meanFather, meanMother, meanGen, histFather, histMother,
     famsWithKids, totalKids, allParentAges,
+    monthData, monthKnownCount, genderTotals, genderByGen,
   } = STATS;
 
   return (
@@ -5018,6 +5104,15 @@ const Stats = ({ onSelect }) => {
             <BarChart data={genData} valueKey="count" labelKey="gen" color="var(--cool)" height={240} xLabel="pokolenie" yLabel="liczba osób"/>
           </div>
         </div>
+        <div className="panel">
+          <h3 style={{padding:"18px 20px 0"}}>Urodzenia wg miesiąca</h3>
+          <div style={{padding:"0 14px 18px"}}>
+            <BarChart data={monthData} valueKey="count" labelKey="label" color="var(--moss)" height={240} xLabel="miesiąc urodzenia" yLabel="liczba osób"/>
+            <div style={{fontSize:11, color:"var(--ink-3)", padding:"8px 6px 0"}}>
+              wśród {monthKnownCount} {plurPersons(monthKnownCount)} ze znanym dniem urodzin
+            </div>
+          </div>
+        </div>
         <div className="panel panel-pad" style={{gridColumn: "span 2"}}>
           <h3 style={{marginBottom: 14}}>Wiek rodzica przy narodzinach dziecka</h3>
           {allParentAges.length === 0 ? (
@@ -5040,6 +5135,43 @@ const Stats = ({ onSelect }) => {
               </div>
             </div>
           )}
+        </div>
+        <div className="panel panel-pad">
+          <h3 style={{marginBottom: 14}}>Proporcje płci</h3>
+          <div className="gender-totals">
+            <div className="gender-total gender-total--f">
+              <span className="dot"/>
+              <span className="gender-label">Kobiety</span>
+              <span className="gender-count">{genderTotals.F}</span>
+              <span className="gender-pct">{pctOf(genderTotals.F, genderTotals.F + genderTotals.M)}%</span>
+            </div>
+            <div className="gender-total gender-total--m">
+              <span className="dot"/>
+              <span className="gender-label">Mężczyźni</span>
+              <span className="gender-count">{genderTotals.M}</span>
+              <span className="gender-pct">{pctOf(genderTotals.M, genderTotals.F + genderTotals.M)}%</span>
+            </div>
+          </div>
+          <div className="gender-bars">
+            {genderByGen.map(row => (
+              <div key={row.gen} className="gender-bar-row">
+                <div className="gender-bar-label">{row.label}</div>
+                <div className="gender-bar">
+                  {row.F > 0 && (
+                    <div className="gender-bar-seg gender-bar-seg--f" style={{flex: row.F}}>
+                      <span>{row.F}</span>
+                    </div>
+                  )}
+                  {row.M > 0 && (
+                    <div className="gender-bar-seg gender-bar-seg--m" style={{flex: row.M}}>
+                      <span>{row.M}</span>
+                    </div>
+                  )}
+                </div>
+                <div className="gender-bar-total">{row.total}</div>
+              </div>
+            ))}
+          </div>
         </div>
         <div className="panel panel-pad">
           <h3 style={{marginBottom: 14}}>Najpopularniejsze imiona</h3>
