@@ -2713,6 +2713,140 @@ const layoutDescendants = (rootId, visited, depth = 0, maxDepth = 99, parentId =
   const marriagesWithSpouse = marriages.filter(m => m.spouse);
   const spouses = marriagesWithSpouse.map(m => m.spouse);
   const spouseCards = spouses.map(measureCard);
+
+  // === Multi-marriage layout: gdy osoba ma dwa małżeństwa (każde z partnerem),
+  //     ustawiamy root w środku, partnerów po obu stronach, a dzieci z każdego
+  //     małżeństwa pod własną linią couple - zamiast łańcucha "root | wife1 | wife2"
+  //     z jedną wspólną gałęzią potomstwa (która wygląda jakby żony były ze sobą
+  //     połączone).
+  if (marriages.length === 2 && spouses.length === 2) {
+    const m0Children = marriages[0].children;
+    const m1Children = marriages[1].children;
+    const m0Layouts = m0Children.map(c => layoutDescendants(c.id, visited, depth+1, maxDepth, rootId));
+    const m1Layouts = m1Children.map(c => layoutDescendants(c.id, visited, depth+1, maxDepth, rootId));
+    const wOf = (ls) => {
+      const ne = ls.filter(l => l.width > 0);
+      return ne.reduce((s,l)=>s+l.width,0) + H_GAP * Math.max(0, ne.length-1);
+    };
+    const W0 = wOf(m0Layouts);
+    const W1 = wOf(m1Layouts);
+    const haveBoth = W0 > 0 && W1 > 0;
+    const childrenSpanW = W0 + (haveBoth ? H_GAP : 0) + W1;
+
+    const leftSpouse  = spouses[0];
+    const rightSpouse = spouses[1];
+    const leftCard    = spouseCards[0];
+    const rightCard   = spouseCards[1];
+
+    const rowWidth = leftCard.w + COUPLE_GAP + rootCard.w + COUPLE_GAP + rightCard.w;
+    const rowH = Math.max(rootCard.h, leftCard.h, rightCard.h, BOX_PAD_Y*2 + NAME_LH + DATES_LH + 6);
+
+    // Środek "kotwiczenia" dla rzędu partnerów - punkt między środkami obu
+    // bloków dzieci. Jeśli któraś strona nie ma dzieci, kotwiczymy nad blokiem,
+    // który je ma; gdy obie strony są puste, kotwiczymy w środku samego rzędu.
+    const block0Center = W0/2;
+    const block1Center = W0 + (haveBoth ? H_GAP : 0) + W1/2;
+    let rowAnchorMid;
+    if (W0 > 0 && W1 > 0)      rowAnchorMid = (block0Center + block1Center) / 2;
+    else if (W0 > 0)           rowAnchorMid = block0Center;
+    else if (W1 > 0)           rowAnchorMid = block1Center;
+    else                       rowAnchorMid = rowWidth / 2;
+
+    let rowStartX  = rowAnchorMid - rowWidth/2;
+    let childStartX = 0;
+    if (rowStartX < 0) { childStartX = -rowStartX; rowStartX = 0; }
+
+    const width = Math.max(childStartX + childrenSpanW, rowStartX + rowWidth, BOX_W_MIN);
+
+    const leftSpouseX  = rowStartX;
+    const rootX        = leftSpouseX + leftCard.w + COUPLE_GAP;
+    const rightSpouseX = rootX + rootCard.w + COUPLE_GAP;
+    const coupleMid0   = leftSpouseX + leftCard.w + COUPLE_GAP/2;
+    const coupleMid1   = rootX + rootCard.w + COUPLE_GAP/2;
+    const rootCenterX  = rootX + rootCard.w/2;
+
+    const nodes = [
+      { id: leftSpouse.id, x: leftSpouseX, y: 0, w: leftCard.w, h: rowH, lines: leftCard.lines, dates: leftCard.dates, isSpouse: true,  depth, parentId: null,     spouseOf: rootId },
+      { id: rootId,         x: rootX,        y: 0, w: rootCard.w, h: rowH, lines: rootCard.lines, dates: rootCard.dates, isSpouse: false, depth, parentId,           spouseOf: null   },
+      { id: rightSpouse.id, x: rightSpouseX, y: 0, w: rightCard.w, h: rowH, lines: rightCard.lines, dates: rightCard.dates, isSpouse: true,  depth, parentId: null,     spouseOf: rootId },
+    ];
+    const edges = [
+      { x1: leftSpouseX + leftCard.w, y1: rowH/2, x2: rootX,        y2: rowH/2, kind: "couple", a: leftSpouse.id, b: rootId,         familyId: marriages[0].family.id },
+      { x1: rootX + rootCard.w,        y1: rowH/2, x2: rightSpouseX, y2: rowH/2, kind: "couple", a: rootId,         b: rightSpouse.id, familyId: marriages[1].family.id },
+    ];
+
+    const placeBlock = (children, layouts, baseX) => {
+      let cursorX = baseX;
+      let maxChildHeight = 0;
+      const placed = [];
+      children.forEach((c, i) => {
+        const cl = layouts[i];
+        if (cl.width === 0) return;
+        const sx = cursorX, sy = V_GAP;
+        cl.nodes.forEach(n => nodes.push({ ...n, x: n.x + sx, y: n.y + sy }));
+        cl.edges.forEach(e => {
+          const shifted = { ...e, x1: e.x1 + sx, y1: e.y1 + sy, x2: e.x2 + sx, y2: e.y2 + sy };
+          if (e.kind === "stem") {
+            shifted.x  = e.x  + sx;
+            shifted.y1 = e.y1 + sy;
+            shifted.y2 = e.y2 + sy;
+          } else if (e.kind === "branch") {
+            shifted.parentX = e.parentX + sx;
+            shifted.midY    = e.midY    + sy;
+            shifted.childX  = e.childX  + sx;
+            shifted.bottomY = e.bottomY + sy;
+          }
+          edges.push(shifted);
+        });
+        placed.push({ id: c.id, childCenter: sx + cl.rootCenterX });
+        cursorX += cl.width + H_GAP;
+        maxChildHeight = Math.max(maxChildHeight, cl.height);
+      });
+      return { placed, maxChildHeight };
+    };
+    const m0Res = placeBlock(m0Children, m0Layouts, childStartX);
+    const m1Res = placeBlock(m1Children, m1Layouts, childStartX + W0 + (haveBoth ? H_GAP : 0));
+
+    const emit = (placedKids, coupleMidX) => {
+      if (placedKids.length === 0) return;
+      const midY = rowH + (V_GAP - rowH)/2;
+      const topY = rowH / 2;
+      const bottomY = V_GAP;
+      const dxs = placedKids.map(p => Math.abs(p.childCenter - coupleMidX));
+      const nonZeroDxs = dxs.filter(d => d > 0.5);
+      const familyMinAbsDx = nonZeroDxs.length ? Math.min(...nonZeroDxs) : 0;
+      edges.push({
+        kind: "stem",
+        parent: rootId,
+        parentHasSpouse: true,
+        childIds: placedKids.map(p => p.id),
+        x: coupleMidX,
+        y1: topY, y2: midY,
+        x1: coupleMidX, x2: coupleMidX,
+      });
+      placedKids.forEach(({ id, childCenter }) => {
+        edges.push({
+          kind: "branch",
+          parent: rootId,
+          child: id,
+          parentHasSpouse: true,
+          parentX: coupleMidX,
+          midY,
+          childX: childCenter,
+          bottomY,
+          familyMinAbsDx,
+          x1: coupleMidX, y1: midY, x2: childCenter, y2: bottomY,
+        });
+      });
+    };
+    emit(m0Res.placed, coupleMid0);
+    emit(m1Res.placed, coupleMid1);
+
+    const maxChildHeight = Math.max(m0Res.maxChildHeight, m1Res.maxChildHeight);
+    const height = rowH + (maxChildHeight > 0 ? V_GAP - rowH + maxChildHeight : 0);
+    return { width, height, nodes, edges, rootCenterX, rootW: rootCard.w, rowH };
+  }
+
   const allKids = marriages.flatMap(m => m.children);
   const childLayouts = allKids.map(c => layoutDescendants(c.id, visited, depth+1, maxDepth, rootId));
   const totalChildW = childLayouts.reduce((s,l)=>s+l.width,0) + H_GAP * Math.max(0, allKids.length-1);
