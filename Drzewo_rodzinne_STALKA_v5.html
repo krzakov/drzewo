@@ -4592,21 +4592,14 @@ const Calendar = ({ onSelect }) => {
         onNextYear={goNextYear}
         onToday={goToday}
       />
-      {heroEvent && (
-        <MonthHero
-          event={heroEvent}
-          isAtToday={isAtToday}
-          todayDay={todayDay}
-          viewYear={viewYear}
-          viewMonth={viewMonth}
-          onSelect={onSelect}
-        />
-      )}
-      <MonthSection
+
+      <MonthBento
         events={monthEvents}
+        heroEvent={heroEvent}
         viewMonth={viewMonth}
         viewYear={viewYear}
         todayDay={isAtToday ? todayDay : null}
+        isAtToday={isAtToday}
         onSelect={onSelect}
       />
 
@@ -4738,69 +4731,41 @@ const EventRow = ({ event, isToday, onSelect }) => {
 const YearOnlySection = ({ events, viewYear, onSelect }) => {
   if (events.length === 0) return null;
   return (
-    <div className="panel">
-      <div className="panel-head">
-        <div>
-          <h3>Pozostałe rocznice w {viewYear}</h3>
-          <div className="sub cal-section-sub">
-            {events.length} {plurAnniversariesRound(events.length)} — daty z dokładnością do roku
-          </div>
-        </div>
-      </div>
-      <div className="cal-list">
+    <section className="cal-yearonly">
+      <h4 className="cal-yearonly-h">
+        Okrągłe rocznice w {viewYear} — daty z dokładnością do roku ({events.length} {plurAnniversariesRound(events.length)})
+      </h4>
+      <div className="cal-yearonly-row">
         {events.map((e, i) => {
           const { kind, person, year, yearsAgo } = e;
           const tier = anniversaryTier(yearsAgo);
-          const isLiving = kind === "birth" && !person.death;
           const name = displayName(person);
           const photoSrc = PHOTOS[person.id]?.thumb || null;
           const initial = initialOf(person);
-          const bYear = person.birth ? yearNum(person.birth.date) : null;
-          const dYear = person.death ? yearNum(person.death.date) : null;
-
-          let desc;
-          if (kind === "birth" && isLiving) {
-            desc = <>{yearsAgo}. rocznica urodzin (ur. {year})</>;
-          } else if (kind === "birth") {
-            desc = <>{yearsAgo}. rocznica urodzin{dYear ? ` (${year}–${dYear})` : ` (ur. ${year})`}</>;
-          } else {
-            desc = <>{yearsAgo}. rocznica śmierci{bYear ? ` (${bYear}–${year})` : ` (zm. ${year})`}</>;
-          }
-
+          const metaText = kind === "birth"
+            ? `${yearsAgo}. rocznica urodzin · ${year}`
+            : `${yearsAgo}. rocznica śmierci · ${year}`;
           return (
-            <div
+            <button
               key={`${e.personId}-${e.kind}-${i}`}
-              className="cal-event-row cal-year-row"
-              role="button"
-              tabIndex={0}
+              type="button"
+              className="cal-yearonly-pill"
               onClick={() => onSelect(person.id)}
-              onKeyDown={onActivate(() => onSelect(person.id))}
+              aria-label={`${name} – ${metaText} – otwórz profil`}
             >
-              <div className="cal-event-day">
-                <strong>{year}</strong>
-              </div>
-              <div className="cal-event-kind" aria-hidden="true">
-                {kind === "birth" ? <span className="cal-kind-birth">★</span> : <span className="cal-kind-death">✦</span>}
-              </div>
-              <div className="cal-thumb">
+              <span className="av">
                 {photoSrc
                   ? <img src={photoSrc} alt="" loading="lazy"/>
-                  : <span className="cal-thumb-initial">{initial}</span>
-                }
-              </div>
-              <div className="cal-event-text">
-                <span className="cal-text-body">
-                  <strong className="cal-name">{name}</strong>
-                  <br/>
-                  <span className="cal-event-desc">{desc}</span>
-                </span>
-              </div>
-              {tier && <div className={`cal-anniv-badge cal-anniv-tier-${tier}`}>{yearsAgo} {plurYears(yearsAgo)}</div>}
-            </div>
+                  : initial}
+              </span>
+              <strong className="nm">{name}</strong>
+              <span className="meta">{metaText}</span>
+              {tier && <span className={`b cal-anniv-badge cal-anniv-tier-${tier}`}>{yearsAgo}</span>}
+            </button>
           );
         })}
       </div>
-    </div>
+    </section>
   );
 };
 
