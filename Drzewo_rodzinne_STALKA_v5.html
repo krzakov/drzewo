@@ -4430,6 +4430,43 @@ const EventTile = ({ event, isToday, onSelect }) => {
   );
 };
 
+/* Główna siatka bento zakładki Kalendarz.
+   - Renderuje hero jako pierwsze dziecko siatki (gdy heroEvent != null)
+   - Hero zajmuje 2×2 dzięki klasie cal-tile--hero (zdef. w CSS)
+   - Pozostałe wydarzenia z datą dzienną jako EventTile
+   - Hero jest WYKLUCZONE z reszty (po `personId + kind`), by się nie powtórzyło */
+const MonthBento = ({ events, heroEvent, viewMonth, viewYear, todayDay, isAtToday, onSelect }) => {
+  if (events.length === 0) return null;
+
+  const heroKey = heroEvent ? `${heroEvent.personId}-${heroEvent.kind}` : null;
+  const restEvents = heroKey
+    ? events.filter(e => `${e.personId}-${e.kind}` !== heroKey)
+    : events;
+
+  return (
+    <div className="cal-bento">
+      {heroEvent && (
+        <MonthHero
+          event={heroEvent}
+          isAtToday={isAtToday}
+          todayDay={todayDay}
+          viewYear={viewYear}
+          viewMonth={viewMonth}
+          onSelect={onSelect}
+        />
+      )}
+      {restEvents.map((e, i) => (
+        <EventTile
+          key={`${e.personId}-${e.kind}-${i}`}
+          event={e}
+          isToday={isAtToday && e.day === todayDay}
+          onSelect={onSelect}
+        />
+      ))}
+    </div>
+  );
+};
+
 const MonthHeader = ({ viewMonth, viewYear, monthEvents, yearOnlyEvents, isAtToday, onPrev, onNext, onPrevYear, onNextYear, onToday }) => {
   const total = monthEvents.length + yearOnlyEvents.length;
   const roundCount = monthEvents.filter(e => HERO_TIERS.includes(anniversaryTier(e.yearsAgo))).length
