@@ -3894,7 +3894,6 @@ const pluralPL = (n, [singular, paucal, plural]) => {
 };
 const plurYears = (n) => pluralPL(n, ["rok", "lata", "lat"]);
 const plurEvents = (n) => pluralPL(n, ["wydarzenie", "wydarzenia", "wydarzeń"]);
-const plurAnniversaries = (n) => pluralPL(n, ["rocznica", "rocznice", "rocznic"]);
 const plurAnniversariesRound = (n) => pluralPL(n, ["okrągła rocznica", "okrągłe rocznice", "okrągłych rocznic"]);
 const plurPhotos = (n) => pluralPL(n, ["zdjęcie", "zdjęcia", "zdjęć"]);
 
@@ -4152,20 +4151,6 @@ const pickHeroEvent = (monthEvents, isAtToday, todayDay) => {
     }
     return a.day - b.day;
   })[0];
-};
-
-// Grupuje eventy miesięczne po tygodniach (1-7, 8-14, 15-21, 22-28, 29-31).
-const groupEventsByWeek = (events) => {
-  const buckets = [
-    { label: "1–7",   min: 1,  max: 7  },
-    { label: "8–14",  min: 8,  max: 14 },
-    { label: "15–21", min: 15, max: 21 },
-    { label: "22–28", min: 22, max: 28 },
-    { label: "29–31", min: 29, max: 31 },
-  ];
-  return buckets
-    .map(b => ({ label: b.label, events: events.filter(e => e.day >= b.min && e.day <= b.max) }))
-    .filter(g => g.events.length > 0);
 };
 
 // Szuka najbliższego miesiąca (do maxAhead miesięcy do przodu) z ≥ 1 wydarzeniem dziennym.
@@ -4638,92 +4623,6 @@ const CalendarEmpty = ({ viewMonth, viewYear, allEvents, onMonthChange }) => {
           </button>
         </p>
       )}
-    </div>
-  );
-};
-
-const MonthSection = ({ events, viewMonth, viewYear, todayDay, onSelect }) => {
-  if (events.length === 0) return null;
-  const groups = groupEventsByWeek(events);
-  const monthName = POLISH_MONTHS_NOMINATIVE[viewMonth - 1];
-  return (
-    <div className="panel">
-      <div className="panel-head">
-        <div>
-          <h3>W tym miesiącu</h3>
-          <div className="sub cal-section-sub">
-            {events.length} {plurAnniversaries(events.length)} · {monthName} {viewYear}
-          </div>
-        </div>
-      </div>
-      <div className="cal-list">
-        {groups.map(g => (
-          <React.Fragment key={g.label}>
-            <div className="cal-week-label">{g.label} {monthName}</div>
-            {g.events.map((e, i) => (
-              <EventRow
-                key={`${e.personId}-${e.kind}-${i}`}
-                event={e}
-                isToday={e.day === todayDay}
-                onSelect={onSelect}
-              />
-            ))}
-          </React.Fragment>
-        ))}
-      </div>
-    </div>
-  );
-};
-
-const EventRow = ({ event, isToday, onSelect }) => {
-  const { kind, person, day, yearsAgo, year } = event;
-  const tier = anniversaryTier(yearsAgo);
-  const isLiving = kind === "birth" && !person.death;
-  const name = displayName(person);
-  const photoSrc = PHOTOS[person.id]?.thumb || null;
-  const initial = initialOf(person);
-  const monthNameDopelniacz = POLISH_MONTHS_GENITIVE[event.month - 1];
-  const deathYear = person.death ? yearNum(person.death.date) : null;
-
-  let desc;
-  if (kind === "birth" && isLiving) {
-    desc = <>{yearsAgo}. urodziny</>;
-  } else if (kind === "birth") {
-    desc = <>{yearsAgo}. rocznica urodzin{deathYear ? ` (${year}–${deathYear})` : ` (ur. ${year})`}</>;
-  } else {
-    const bYear = person.birth ? yearNum(person.birth.date) : null;
-    desc = <>{yearsAgo}. rocznica śmierci{bYear ? ` (${bYear}–${year})` : ` (zm. ${year})`}</>;
-  }
-
-  return (
-    <div
-      className={`cal-event-row${isToday ? " cal-event-row--today" : ""}`}
-      role="button"
-      tabIndex={0}
-      onClick={() => onSelect(person.id)}
-      onKeyDown={onActivate(() => onSelect(person.id))}
-    >
-      <div className="cal-event-day">
-        <strong>{day}</strong>
-        <span className="cal-event-month">{monthNameDopelniacz}</span>
-      </div>
-      <div className="cal-event-kind" aria-hidden="true">
-        {kind === "birth" ? <span className="cal-kind-birth">★</span> : <span className="cal-kind-death">✦</span>}
-      </div>
-      <div className="cal-thumb">
-        {photoSrc
-          ? <img src={photoSrc} alt="" loading="lazy"/>
-          : <span className="cal-thumb-initial">{initial}</span>
-        }
-      </div>
-      <div className="cal-event-text">
-        <span className="cal-text-body">
-          <strong className="cal-name">{name}</strong>
-          <br/>
-          <span className="cal-event-desc">{desc}</span>
-        </span>
-      </div>
-      {tier && <div className={`cal-anniv-badge cal-anniv-tier-${tier}`}>{yearsAgo} {plurYears(yearsAgo)}</div>}
     </div>
   );
 };
