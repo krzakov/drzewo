@@ -1639,7 +1639,7 @@ const PHOTOS = {
   I004: { thumb: "zdjecia/eugeniuszstalko_2.jpg" },
   I005: { thumb: "zdjecia/janinakotynia_2.jpg" },
   I006: { thumb: "zdjecia/helenaroganowska_2.jpg" },
-  I007: { thumb: "zdjecia/mariaportka_thumb.jpg" },
+  I007: { thumb: "zdjecia/mariaportka_2.jpg", extras: [{ thumb: "zdjecia/mariaportka_thumb.jpg" }] },
   I008: { thumb: "zdjecia/stanislawajastrzebska_2.jpg" },
   I010: { thumb: "zdjecia/anielazawadzka_2.jpg" },
   I011: { thumb: "zdjecia/wladyslawstalka_2.jpg" },
@@ -1649,7 +1649,7 @@ const PHOTOS = {
   I081: { thumb: "zdjecia/stanislaw_kotynia_thumb.jpg", full: "zdjecia/stanislaw_kotynia_full.jpg" },
   I083: { thumb: "zdjecia/kazimiera_kotynia_thumb.jpg", full: "zdjecia/kazimiera_kotynia_full.jpg" },
   I108: { thumb: "zdjecia/franciszekroganowski_2.jpg" },
-  I177: { thumb: "zdjecia/jozefportka_thumb.jpg" },
+  I177: { thumb: "zdjecia/jozefportka_2.jpg", extras: [{ thumb: "zdjecia/jozefportka_thumb.jpg" }] },
   I178: { thumb: "zdjecia/irenaprzybylka_thumb.jpg" },
   I179: { thumb: "zdjecia/henrykprzybylka_thumb.jpg", full: "zdjecia/henrykprzybylka_full.jpg" },
   I180: { thumb: "zdjecia/katarzynakrzymkowska_thumb.jpg", full: "zdjecia/katarzynakrzymkowska_full.jpg" },
@@ -2441,6 +2441,23 @@ const PersonDetail = ({ id, onSelect, onPhotoOpen }) => {
           </button>
         </div>
       )}
+      {photo?.extras?.map((extra, idx) => (
+        <div className="pc-photo" key={`pc-photo-extra-${idx}`}>
+          <button
+            type="button"
+            onClick={() => onPhotoOpen && onPhotoOpen({
+              src: extra.full || extra.thumb,
+              alt: `Portret: ${p.firstName} ${p.lastName}`,
+              title: `${p.firstName} ${p.lastName}${p.maidenName ? ` z d. ${p.maidenName}` : ""}`,
+              sub: lifespan(p) || null,
+            })}
+            aria-label={`Powiększ zdjęcie: ${p.firstName} ${p.lastName}`}
+            title="Powiększ zdjęcie"
+          >
+            <img src={extra.thumb} alt={`Portret: ${p.firstName} ${p.lastName}`} loading="lazy"/>
+          </button>
+        </div>
+      ))}
 
       <AncestorGraph id={id} onSelect={onSelect}/>
 
