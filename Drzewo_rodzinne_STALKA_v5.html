@@ -506,6 +506,8 @@
     padding: 22px 22px;
     border-bottom: 1px solid var(--line-2);
   }
+  .person-card .pc-photo--row { gap: 12px; align-items: flex-start; }
+  .person-card .pc-photo--row button { flex: 1 1 0; min-width: 0; max-width: 240px; }
   .person-card .pc-photo img {
     width: 100%;
     max-width: 240px;
@@ -516,6 +518,7 @@
     background: var(--paper);
     box-shadow: var(--shadow-lg);
   }
+  .person-card .pc-photo--row img { max-width: 100%; }
   .person-card .pc-photo button,
   .marriage-block .mb-photo button {
     background: none; border: 0; padding: 0; margin: 0;
@@ -2424,40 +2427,32 @@ const PersonDetail = ({ id, onSelect, onPhotoOpen }) => {
 
       {p.notes && <div className="pc-section"><div className="pc-note">{p.notes}</div></div>}
 
-      {photoSrc && (
-        <div className="pc-photo">
-          <button
-            type="button"
-            onClick={() => onPhotoOpen && onPhotoOpen({
-              src: photo.full || photo.thumb,
-              alt: `Portret: ${p.firstName} ${p.lastName}`,
-              title: `${p.firstName} ${p.lastName}${p.maidenName ? ` z d. ${p.maidenName}` : ""}`,
-              sub: lifespan(p) || null,
-            })}
-            aria-label={`Powiększ zdjęcie: ${p.firstName} ${p.lastName}`}
-            title="Powiększ zdjęcie"
-          >
-            <img src={photoSrc} alt={`Portret: ${p.firstName} ${p.lastName}`} loading="lazy"/>
-          </button>
-        </div>
-      )}
-      {photo?.extras?.map((extra, idx) => (
-        <div className="pc-photo" key={`pc-photo-extra-${idx}`}>
-          <button
-            type="button"
-            onClick={() => onPhotoOpen && onPhotoOpen({
-              src: extra.full || extra.thumb,
-              alt: `Portret: ${p.firstName} ${p.lastName}`,
-              title: `${p.firstName} ${p.lastName}${p.maidenName ? ` z d. ${p.maidenName}` : ""}`,
-              sub: lifespan(p) || null,
-            })}
-            aria-label={`Powiększ zdjęcie: ${p.firstName} ${p.lastName}`}
-            title="Powiększ zdjęcie"
-          >
-            <img src={extra.thumb} alt={`Portret: ${p.firstName} ${p.lastName}`} loading="lazy"/>
-          </button>
-        </div>
-      ))}
+      {(photoSrc || photo?.extras?.length) && (() => {
+        const photoList = [];
+        if (photoSrc) photoList.push({ thumb: photo.thumb, full: photo.full });
+        if (photo?.extras) for (const e of photo.extras) photoList.push({ thumb: e.thumb, full: e.full });
+        const rowCls = photoList.length > 1 ? "pc-photo pc-photo--row" : "pc-photo";
+        return (
+          <div className={rowCls}>
+            {photoList.map((ph, idx) => (
+              <button
+                key={`pc-photo-${idx}`}
+                type="button"
+                onClick={() => onPhotoOpen && onPhotoOpen({
+                  src: ph.full || ph.thumb,
+                  alt: `Portret: ${p.firstName} ${p.lastName}`,
+                  title: `${p.firstName} ${p.lastName}${p.maidenName ? ` z d. ${p.maidenName}` : ""}`,
+                  sub: lifespan(p) || null,
+                })}
+                aria-label={`Powiększ zdjęcie: ${p.firstName} ${p.lastName}`}
+                title="Powiększ zdjęcie"
+              >
+                <img src={ph.thumb} alt={`Portret: ${p.firstName} ${p.lastName}`} loading="lazy"/>
+              </button>
+            ))}
+          </div>
+        );
+      })()}
 
       <AncestorGraph id={id} onSelect={onSelect}/>
 
