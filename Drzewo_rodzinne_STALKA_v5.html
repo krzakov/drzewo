@@ -2389,6 +2389,10 @@ const PersonDetail = ({ id, onSelect, onPhotoOpen }) => {
   const { father, mother } = getParents(p);
   const siblings = getSiblings(p);
   const marriages = getMarriages(p);
+  // Rodziny "solo" (jeden znany rodzic) służą wyłącznie do prawidłowego
+  // przypisania dziecka do tego rodzica - nie pokazujemy ich jako oddzielnego
+  // małżeństwa z "małżonkiem nieznanym".
+  const realMarriages = marriages.filter(m => m.spouse);
   const age = ageAtDeathOrNow(p);
   const gen = GENERATION[p.id];
   const photo = PHOTOS[p.id] || null;
@@ -2498,23 +2502,20 @@ const PersonDetail = ({ id, onSelect, onPhotoOpen }) => {
         </div>
       )}
 
-      {marriages.length > 0 && (
+      {realMarriages.length > 0 && (
         <div className="pc-section">
-          <h3><IconHeart size={13}/> {marriagesLabel(marriages)}</h3>
+          <h3><IconHeart size={13}/> {marriagesLabel(realMarriages)}</h3>
           <div>
-            {marriages.map((m, i) => {
+            {realMarriages.map((m, i) => {
               const weddingPhoto = WEDDING_PHOTOS[m.family.id] || null;
               const weddingSrc = weddingPhoto?.thumb || null;
-              const weddingAlt = m.spouse ? `Zdjęcie ślubne: ${p.firstName} i ${m.spouse.firstName}` : "Zdjęcie ślubne";
-              const weddingTitle = m.spouse
-                ? `Para: ${fullName(p)} & ${fullName(m.spouse)}`
-                : "Zdjęcie ślubne";
+              const weddingAlt = `Zdjęcie ślubne: ${p.firstName} i ${m.spouse.firstName}`;
+              const weddingTitle = `Para: ${fullName(p)} & ${fullName(m.spouse)}`;
               return (
               <div key={m.family.id} className="marriage-block">
                 <div className="mb-head">
-                  {marriages.length > 1 && <span className="mb-tag">{i+1}. związek</span>}
-                  {m.spouse ? <PersonChip id={m.spouse.id} onSelect={onSelect}/> :
-                    <span style={{fontSize:12, color:"var(--ink-3)", fontStyle:"italic"}}>małżonek nieznany</span>}
+                  {realMarriages.length > 1 && <span className="mb-tag">{i+1}. związek</span>}
+                  <PersonChip id={m.spouse.id} onSelect={onSelect}/>
                 </div>
                 {weddingSrc && (
                   <div className="mb-photo">
@@ -2549,12 +2550,12 @@ const PersonDetail = ({ id, onSelect, onPhotoOpen }) => {
         <div className="pc-section">
           <h3><IconBaby size={13}/> Dzieci <span style={{color:"var(--ink-4)", fontWeight:400, letterSpacing:0}}>({marriages.reduce((a,m) => a + m.children.length, 0)})</span></h3>
           <div>
-            {marriages.map((m, i) => (
+            {marriages.map((m) => (
               m.children.length > 0 && (
                 <div key={m.family.id} className="marriage-block">
-                  {marriages.length > 1 && (
+                  {m.spouse && realMarriages.length > 1 && (
                     <div className="mb-children-label">
-                      Z {i+1}. związku{m.spouse ? ` (${fullName(m.spouse)})` : ""}:
+                      Z {realMarriages.indexOf(m) + 1}. związku ({fullName(m.spouse)}):
                     </div>
                   )}
                   <div className="chip-row">
