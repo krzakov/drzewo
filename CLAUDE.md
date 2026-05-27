@@ -118,54 +118,51 @@ The "Kalendarz" tab is an **editorial almanac** — a month-by-month anniversary
 ```
 Calendar
 ├── MonthHeader           // large serif month title (32px) + event count sub-line + prev/Dziś/next nav
-├── MonthHero?            // conditional: round anniversary (tier ≥ 25) as hero card
-├── MonthSection
-│   └── WeekGroup × n     // 1-7, 8-14, 15-21, 22-28, 29-31 — empty weeks omitted
-│       └── EventRow × n
-├── YearOnlySection?      // round year-only anniversaries; softer styling (opacity 0.82)
+├── MonthSection          // "W tym miesiącu" — photo-card grid (.smix-grid), all cards same size
+│   └── EventCard × n     // one tile per day-precise event, sorted by day ASC
+├── YearOnlySection?      // round year-only anniversaries; softer styling, row layout (opacity 0.82)
 └── CalendarEmpty?        // with next-non-empty-month suggestion link (up to 12 months ahead)
 ```
+
+The hero card is *not* a separate component — `pickHeroEvent` still chooses one event of the month, and `MonthSection` passes it to its matching `EventCard` via the `isHero` prop. The hero card stays the same size as every other card; it is highlighted purely by ornament (thicker gold border + wax-seal pill in the photo's lower-right corner showing the years-ago number).
 
 ### Key helpers (module-level, near `formatDate`)
 
 - `buildCalendarEvents()` — walks `individuals`, emits `{ kind, precision, personId, person, year, month?, day? }`.
 - `isRoundAnniversary(n)` — `n > 0 && n % 5 === 0`.
 - `anniversaryTier(n)` — returns `"100"|"50"|"25"|"5"|null`. ×100/×125 → tier 100; ×50 → tier 50; ×25 → tier 25; ×5 → tier 5.
-- `pickHeroEvent(monthEvents, isAtToday, todayDay)` — returns best tier ≥ 25 event for `MonthHero`, or `null`. Priority: today > nearest future day > highest tier > earliest day.
-- `groupEventsByWeek(events)` — returns `[{ label, events }]` for buckets 1-7, 8-14, 15-21, 22-28, 29-31; empty buckets omitted.
+- `pickHeroEvent(monthEvents, isAtToday, todayDay)` — returns the best tier ≥ 25 event of the month, or `null`. Priority: today > nearest future day > highest tier > earliest day. The result is used by `MonthSection` to flag one `EventCard` as `isHero`. Reference equality (`e === heroEvent`) is used — `pickHeroEvent` returns a reference into `monthEvents`, not a clone.
 - `findNextNonEmptyMonth(allEvents, viewYear, viewMonth, maxAhead=12)` — used by `CalendarEmpty` suggestion.
 
-### MonthHero trigger
+### EventCard structure (`.smix-grid` / „Stemple foto" — Wariant D)
 
-Only appears when a day-precise event in the viewed month has `anniversaryTier ≥ 25` (tier "100", "50", or "25"). Today events take priority; otherwise nearest upcoming day in the month; otherwise highest tier in month. Eyebrow: *„Dziś mija"* (today) or *„W tym miesiącu mija"* (other). Most months will NOT show a hero — this is intentional.
+6-column grid on desktop (`.smix-grid` → 6/5/4/3/2 cols at 1200/1000/760/520 px breakpoints). Each card:
 
-### Today highlighting
-
-When `viewMonth` and `viewYear` match the current month, `MonthSection` passes `todayDay` and each `EventRow` whose `day === todayDay` gets the `.cal-event-row--today` class (warm-soft background + left border). No separate "today" widget is shown when there is no event for today.
-
-### EventRow grid
-
-`grid-template-columns: 56px 20px 56px 1fr auto` — date | kind-icon | thumbnail | text | badge.
-- 56×56 px square thumbnail (`aspect-ratio:1/1`, `object-fit:cover`, `border-radius:4px`). Fallback: `.cal-thumb-initial` — serif initial letter.
-- Rows in `MonthSection` are grouped by week (`groupEventsByWeek`); week label divs (`cal-week-label`) shown between groups.
+- **Photo (1:1)** fills the top of the card — bleeds to card edges, no padding. Only overlay on the photo is the kind mark (★/✦, top-right) and, for the hero card, the wax-seal pill (bottom-right). Fallback `.smix-init` shows a serif initial on a paper gradient; in that mode the kind mark uses dark `--cal-kind-*-ink` colors (not the light photo-overlay tones), driven by the `.smix.no-photo` class.
+- **Strip below** is a 2-column CSS grid (`auto 1fr`). Left cell `.smix-strip-big` holds the day as a big serif numeral (Lora 26px) and the month name (italic Lora 10px) stacked, separated from the text by a 1-px vertical rule. Right cell `.smix-strip-text` holds name (Lora 13.5px, truncates with ellipsis) + 1-line desc (Nunito 11px, tabular-nums). Strip background is gently tinted by tier for t100/t50/t25.
+- **Tier = outer card border colour.** `.smix.t100` → gold border + soft halo shadow; `.smix.t50` → bronze; `.smix.t25` → cream; `.smix.t5` → thin paper border; no class → default `--line`.
+- **Hero highlight (`.smix.hero`)** — same card size, just thicker (3px) gold border + a tilted wax-seal pill (`.smix-seal`) in the photo's lower-right, displaying the years-ago number. Overrides the tier border colour so hero always reads as gold.
+- **Today highlight (`.smix.today`)** — orange outline at `outline-offset: -3px`; desc gets a `Dziś · ` prefix via `::before` (orange, bold).
 
 ### YearOnlySection
 
-Softer than day-precise rows: `opacity: 0.82` at rest, full opacity on hover. Year (not day) shown in date column. Same 5-column grid and thumbnail/initials as EventRow. Always has a tier badge (year-only events only appear when `isRoundAnniversary(yearsAgo)` is true).
+Separate panel below `MonthSection`. Compact fluid grid (`.yo-row` → `auto-fit, minmax(260px, 1fr)`, no media queries — column count flexes naturally with panel width, ~4 cols at typical desktop) of horizontal `.yo-item` chips: 32-px round `.yo-av` (photo or serif initial) | `.yo-text` (name + one-line desc with year) | `.cal-anniv-badge` tier pill. Softer than day-precise cards: `opacity: 0.85` at rest, full opacity on hover. Year (not day) lives in the desc text. Always has a tier badge (year-only events only appear when `isRoundAnniversary(yearsAgo)` is true).
 
-### Tier badge styling
+### Tier badge styling (year-only section)
 
 `.cal-anniv-tier-100` and `.cal-anniv-tier-50` use `box-shadow` for a medal effect (`inset 0 1px 0` highlight top + `0 1px 0 var(--cal-tier-*-edge)` shadow bottom). Tokens: `--cal-tier-100-edge`, `--cal-tier-50-edge`.
 
 ### CSS tokens
 
-New tokens in `:root` (OKLCH + hex fallback in `@supports not`):
-`--cal-hero-bg`, `--cal-hero-border`, `--cal-tier-100-edge`, `--cal-tier-50-edge`,
+Calendar-specific tokens in `:root` (OKLCH + hex fallback in `@supports not`):
+`--cal-tier-100`, `--cal-tier-50`, `--cal-tier-25`, `--cal-tier-5`,
+`--cal-tier-text-{100,50,25,5}`,
+`--cal-tier-100-edge`, `--cal-tier-50-edge`,
 `--cal-kind-birth-ink`, `--cal-kind-death-ink`.
 
 ### `POLISH_MONTHS_NOMINATIVE`
 
-Separate from the genitive forms in `formatDate`. Toolbar and week labels read „maj 2026" (nominative); event descriptions read „20 maja" (genitive).
+Separate from the genitive forms in `formatDate`. The MonthHeader title reads „maj 2026" (nominative); EventCard day chips read „maja" (genitive).
 
 ### Arrow key navigation
 
@@ -173,7 +170,7 @@ Separate from the genitive forms in `formatDate`. Toolbar and week labels read �
 
 ### Adding new event types
 
-Extend `buildCalendarEvents` — `MonthHero`, `WeekGroup`, and `YearOnlySection` pick up new events automatically.
+Extend `buildCalendarEvents` — `EventCard` and `YearOnlySection` pick up new events automatically. If a new event type carries a different kind glyph than ★/✦, add the case in `EventCard`'s `.smix-kind-mark` and the matching `.smix.<kind>` colour rules.
 
 ## Styling conventions
 

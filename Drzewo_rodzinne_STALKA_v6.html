@@ -53,8 +53,6 @@
     --cal-tier-text-25:  oklch(0.32 0.05 70);
     --cal-tier-text-5:   var(--ink-2);
 
-    --cal-hero-bg:         oklch(0.95 0.030 72);
-    --cal-hero-border:     oklch(0.84 0.065 68);
     --cal-tier-100-edge:   oklch(0.72 0.14 82);
     --cal-tier-50-edge:    oklch(0.64 0.13 52);
     --cal-kind-birth-ink:  oklch(0.55 0.14 48);
@@ -98,8 +96,6 @@
       --cal-tier-text-25:  #4d3c1f;
       --cal-tier-text-5:   #555047;
 
-      --cal-hero-bg:         #f2e8d5;
-      --cal-hero-border:     #c9a97a;
       --cal-tier-100-edge:   #b8922a;
       --cal-tier-50-edge:    #a06432;
       --cal-kind-birth-ink:  #b05c38;
@@ -1474,66 +1470,6 @@
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.01em;
   }
-  .cal-list { display: flex; flex-direction: column; }
-  .cal-event-row {
-    display: grid;
-    grid-template-columns: 56px 20px 56px 1fr auto;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    border-bottom: 1px solid var(--line);
-    cursor: pointer;
-    transition: background 0.12s ease;
-  }
-  .cal-event-row:last-child { border-bottom: 0; }
-  .cal-event-row:hover { background: var(--paper-3); }
-  .cal-event-row:focus { outline: 2px solid var(--warm); outline-offset: -2px; }
-  .cal-event-row--today {
-    border-left: 3px solid var(--warm);
-    padding-left: 9px;
-    background: var(--warm-soft);
-  }
-  .cal-event-day {
-    display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1;
-    font-variant-numeric: tabular-nums;
-  }
-  .cal-event-day strong { font-size: 22px; font-family: var(--serif); color: var(--ink); }
-  .cal-event-month { font-size: 11px; color: var(--ink-3); text-transform: lowercase; }
-  .cal-event-kind { display: flex; justify-content: center; font-size: 16px; }
-  .cal-kind-birth { color: var(--cal-kind-birth-ink); }
-  .cal-kind-death { color: var(--cal-kind-death-ink); }
-  .cal-event-text {
-    display: flex; align-items: center; gap: 10px; min-width: 0;
-    font-family: var(--sans); font-size: 14px; color: var(--ink-2);
-  }
-  .cal-event-text > .cal-text-body { flex: 1; min-width: 0; }
-  .cal-name { font-family: var(--serif); font-weight: 600; color: var(--ink); font-size: 15px; }
-  .cal-thumb {
-    flex: 0 0 auto;
-    width: 56px; height: 56px;
-    border-radius: 50%;
-    overflow: hidden;
-    border: 1.5px solid var(--line-2);
-    background: var(--paper-3);
-    display: flex; align-items: center; justify-content: center;
-  }
-  .cal-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .cal-thumb-initial {
-    font-family: var(--serif);
-    font-size: 20px;
-    font-weight: 600;
-    color: var(--ink-3);
-  }
-  .cal-event-desc { font-size: 12px; color: var(--ink-3); }
-  .cal-week-label {
-    padding: 8px 12px 4px;
-    font-family: var(--serif);
-    font-size: 12px;
-    color: var(--ink-3);
-    border-bottom: 1px solid var(--line);
-  }
-  .cal-week-label:first-child { padding-top: 4px; }
-
   .cal-anniv-badge {
     font-family: var(--sans); font-weight: 800; font-size: 11px;
     padding: 3px 10px; border-radius: 999px;
@@ -1564,9 +1500,6 @@
   }
 
   .cal-section-sub { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
-  .cal-year-row { opacity: 0.82; }
-  .cal-year-row:hover { opacity: 1; background: var(--paper-3); }
-  .cal-year-row .cal-event-day strong { font-size: 18px; color: var(--ink-2); }
 
   .cal-empty-panel { padding: 24px; }
   .cal-empty {
@@ -1576,69 +1509,241 @@
     text-align: center;
     margin: 0;
   }
-  /* MonthHero */
-  .cal-hero {
-    background: var(--cal-hero-bg);
-    border: 1px solid var(--cal-hero-border);
-    border-radius: 10px;
-    padding: 20px;
-    display: flex;
-    gap: 20px;
-    align-items: flex-start;
-    cursor: pointer;
-    transition: box-shadow 0.15s ease;
+  /* W tym miesiącu — siatka kart „Stemple foto" (Wariant D) */
+  .smix-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 14px;
+    padding: 14px 16px 18px;
   }
-  .cal-hero:hover { box-shadow: var(--shadow-sm); }
-  .cal-hero:focus { outline: 2px solid var(--warm); outline-offset: 2px; }
-  .cal-hero-photo {
-    flex: 0 0 auto;
-    width: 120px; height: 120px;
-    border-radius: 6px;
+  @media (max-width: 1200px) { .smix-grid { grid-template-columns: repeat(5, 1fr); } }
+  @media (max-width: 1000px) { .smix-grid { grid-template-columns: repeat(4, 1fr); } }
+  @media (max-width: 760px)  { .smix-grid { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 520px)  { .smix-grid { grid-template-columns: repeat(2, 1fr); } }
+
+  .smix {
+    position: relative;
+    background: var(--paper);
+    border: 2px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--shadow-xs);
+  }
+  .smix:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+  }
+  .smix:focus-visible {
+    outline: 2px solid var(--warm);
+    outline-offset: 2px;
+  }
+  .smix-photo {
+    position: relative;
+    aspect-ratio: 1 / 1;
     overflow: hidden;
     background: var(--paper-3);
-    border: 1.5px solid var(--line);
-    display: flex; align-items: center; justify-content: center;
   }
-  .cal-hero-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .cal-hero-initials {
+  .smix-photo img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+    filter: saturate(0.92);
+  }
+  .smix-init {
+    display: grid; place-items: center;
+    width: 100%; height: 100%;
     font-family: var(--serif);
-    font-size: 40px;
-    font-weight: 600;
+    font-size: 52px;
     color: var(--ink-3);
+    background: linear-gradient(135deg, var(--paper-3), var(--paper-4));
   }
-  .cal-hero-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-  .cal-hero-eyebrow {
-    font-family: var(--sans);
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    font-weight: 700;
-    color: var(--warm-ink);
+  .smix-kind-mark {
+    position: absolute;
+    top: 10px; right: 10px;
+    z-index: 2;
+    font-size: 14px;
+    text-shadow: 0 1px 2px oklch(0.18 0.02 60 / 0.6);
   }
-  .cal-hero-headline {
+  .smix.birth .smix-kind-mark { color: oklch(0.95 0.04 75); }
+  .smix.death .smix-kind-mark { color: oklch(0.92 0.005 70); }
+  .smix.no-photo.birth .smix-kind-mark { color: var(--cal-kind-birth-ink); text-shadow: none; }
+  .smix.no-photo.death .smix-kind-mark { color: var(--cal-kind-death-ink); text-shadow: none; }
+  .smix-strip {
+    padding: 8px 10px;
+    background: var(--paper-2);
+    border-top: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 10px;
+    align-items: center;
+  }
+  .smix-strip-big {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1;
+    padding-right: 8px;
+    border-right: 1px solid var(--line);
+    font-variant-numeric: tabular-nums;
+  }
+  .smix-strip-big .smix-bd {
     font-family: var(--serif);
-    font-size: 22px;
     font-weight: 600;
-    line-height: 1.2;
+    font-size: 26px;
     color: var(--ink);
-    margin: 0;
   }
-  .cal-hero-dates {
-    font-family: var(--sans);
-    font-size: 13px;
-    color: var(--ink-2);
-    font-variant-numeric: tabular-nums;
+  .smix-strip-big .smix-bm {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 10px;
+    color: var(--ink-3);
+    margin-top: 2px;
   }
-  .cal-hero-when {
-    font-family: var(--sans);
-    font-size: 12px;
+  .smix-strip-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .smix-name {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 13.5px;
+    color: var(--ink);
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .smix-desc {
+    font-size: 11px;
     color: var(--ink-3);
     font-variant-numeric: tabular-nums;
-    margin-top: auto;
+    line-height: 1.3;
   }
-  @media (max-width: 520px) {
-    .cal-hero { flex-direction: column; }
-    .cal-hero-photo { width: 80px; height: 80px; }
+  /* Tier = outer card border colour (filatelistyczna ramka) */
+  .smix.t100 {
+    border-color: var(--cal-tier-100);
+    box-shadow: 0 0 0 1px var(--cal-tier-100-edge), var(--shadow-sm);
+  }
+  .smix.t100 .smix-strip {
+    background: linear-gradient(to bottom, oklch(0.96 0.04 75) 0%, var(--paper-2) 100%);
+  }
+  .smix.t50 {
+    border-color: var(--cal-tier-50);
+    box-shadow: 0 0 0 1px var(--cal-tier-50-edge), var(--shadow-xs);
+  }
+  .smix.t50 .smix-strip {
+    background: linear-gradient(to bottom, oklch(0.92 0.05 55) 0%, var(--paper-2) 100%);
+  }
+  .smix.t25 {
+    border-color: var(--cal-tier-25);
+  }
+  .smix.t25 .smix-strip {
+    background: linear-gradient(to bottom, oklch(0.94 0.04 70) 0%, var(--paper-2) 100%);
+  }
+  .smix.t5 {
+    border-color: var(--line-2);
+  }
+  /* Hero — ta sama wielkość, grubsza złota ramka + pieczęć lakowa */
+  .smix.hero {
+    border-width: 3px;
+    border-color: var(--cal-tier-100-edge);
+    box-shadow: 0 0 0 1px var(--cal-tier-100), var(--shadow-sm);
+  }
+  .smix-seal {
+    position: absolute;
+    bottom: 6px; right: 6px;
+    z-index: 3;
+    min-width: 34px; height: 34px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: radial-gradient(circle at 35% 30%,
+                oklch(0.55 0.16 30) 0%,
+                oklch(0.40 0.18 28) 70%,
+                oklch(0.30 0.15 30) 100%);
+    color: oklch(0.95 0.04 70);
+    display: grid; place-items: center;
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    box-shadow: 0 1px 3px oklch(0.18 0.02 60 / 0.4),
+                inset 0 1px 1px oklch(1 0 0 / 0.15);
+    transform: rotate(-8deg);
+  }
+  /* Today — pomarańczowa obwódka + prefiks „Dziś · " w opisie */
+  .smix.today {
+    outline: 2px solid var(--warm);
+    outline-offset: -3px;
+  }
+  .smix.today .smix-desc::before {
+    content: "Dziś · ";
+    font-weight: 700;
+    color: var(--warm-2);
+  }
+
+  /* Pozostałe rocznice — tylko rok: kompaktowe kafelki w siatce auto-fill */
+  .yo-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 8px;
+    padding: 12px 16px 16px;
+    opacity: 0.85;
+  }
+  .yo-row:hover { opacity: 1; }
+  .yo-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.12s ease;
+  }
+  .yo-item:hover { background: var(--paper-3); }
+  .yo-item:focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; }
+  .yo-av {
+    flex: 0 0 auto;
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--paper-3);
+    border: 1px solid var(--line);
+    display: grid; place-items: center;
+    font-family: var(--serif);
+    font-size: 15px;
+    color: var(--ink-3);
+  }
+  .yo-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .yo-text {
+    flex: 1;
+    min-width: 0;
+    color: var(--ink-2);
+    line-height: 1.25;
+  }
+  .yo-text strong {
+    font-family: var(--serif);
+    font-weight: 600;
+    color: var(--ink);
+    display: block;
+    font-size: 13.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .yo-ds {
+    font-size: 11.5px;
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
   }
 </style>
 </head>
@@ -4317,20 +4422,6 @@ const pickHeroEvent = (monthEvents, isAtToday, todayDay) => {
   })[0];
 };
 
-// Grupuje eventy miesięczne po tygodniach (1-7, 8-14, 15-21, 22-28, 29-31).
-const groupEventsByWeek = (events) => {
-  const buckets = [
-    { label: "1–7",   min: 1,  max: 7  },
-    { label: "8–14",  min: 8,  max: 14 },
-    { label: "15–21", min: 15, max: 21 },
-    { label: "22–28", min: 22, max: 28 },
-    { label: "29–31", min: 29, max: 31 },
-  ];
-  return buckets
-    .map(b => ({ label: b.label, events: events.filter(e => e.day >= b.min && e.day <= b.max) }))
-    .filter(g => g.events.length > 0);
-};
-
 // Szuka najbliższego miesiąca (do maxAhead miesięcy do przodu) z ≥ 1 wydarzeniem dziennym.
 // Zwraca { year, month } lub null.
 const findNextNonEmptyMonth = (allEvents, viewYear, viewMonth, maxAhead = 12) => {
@@ -4467,65 +4558,6 @@ const Browse = ({ onSelect, selectedId }) => {
    CALENDAR — zakładka „cal", widok rocznic z dokładnością do dnia
    oraz okrągłych rocznic rocznych (tylko-rok).
    ==================================================================== */
-const MonthHero = ({ event, isAtToday, todayDay, viewYear, viewMonth, onSelect }) => {
-  const { kind, person, day, yearsAgo, year } = event;
-  const isToday = isAtToday && day === todayDay;
-  const isLiving = kind === "birth" && !person.death;
-  const eyebrow = isToday
-    ? (isLiving ? "Dziś są" : "Dziś mija")
-    : (isLiving ? "W tym miesiącu są" : "W tym miesiącu mija");
-  const name = displayName(person);
-  const birthYear = person.birth ? yearNum(person.birth.date) : null;
-  const deathYear = person.death ? yearNum(person.death.date) : null;
-  const photoSrc = PHOTOS[person.id]?.thumb || null;
-  const initial = initialOf(person);
-  const tier = anniversaryTier(yearsAgo);
-
-  let headline;
-  if (kind === "birth" && isLiving) {
-    headline = `${yearsAgo}. urodziny – ${name}`;
-  } else if (kind === "birth") {
-    headline = `${yearsAgo}. rocznica urodzin – ${name}`;
-  } else {
-    headline = `${yearsAgo}. rocznica śmierci – ${name}`;
-  }
-
-  const lifeDates = kind === "birth"
-    ? (deathYear ? `${year}–${deathYear}` : `ur. ${year}`)
-    : (birthYear ? `${birthYear}–${year}` : `zm. ${year}`);
-
-  const whenStr = `${day} ${POLISH_MONTHS_GENITIVE[viewMonth - 1]} ${viewYear}`;
-
-  return (
-    <div
-      className="cal-hero"
-      role="button"
-      tabIndex={0}
-      onClick={() => onSelect(person.id)}
-      onKeyDown={onActivate(() => onSelect(person.id))}
-      aria-label={`${headline} – otwórz profil`}
-    >
-      <div className="cal-hero-photo">
-        {photoSrc
-          ? <img src={photoSrc} alt="" loading="lazy"/>
-          : <span className="cal-hero-initials">{initial}</span>
-        }
-      </div>
-      <div className="cal-hero-body">
-        <span className="cal-hero-eyebrow">{eyebrow}</span>
-        <h3 className="cal-hero-headline">{headline}</h3>
-        <span className="cal-hero-dates">{lifeDates}</span>
-        {tier && (
-          <span className={`cal-anniv-badge cal-anniv-tier-${tier}`} style={{alignSelf:"flex-start"}}>
-            {yearsAgo} {plurYears(yearsAgo)}
-          </span>
-        )}
-        <span className="cal-hero-when">{whenStr}</span>
-      </div>
-    </div>
-  );
-};
-
 const MonthHeader = ({ viewMonth, viewYear, monthEvents, yearOnlyEvents, isAtToday, onPrev, onNext, onPrevYear, onNextYear, onToday }) => {
   const total = monthEvents.length + yearOnlyEvents.length;
   const roundCount = monthEvents.filter(e => HERO_TIERS.includes(anniversaryTier(e.yearsAgo))).length
@@ -4650,18 +4682,9 @@ const Calendar = ({ onSelect }) => {
         onNextYear={goNextYear}
         onToday={goToday}
       />
-      {heroEvent && (
-        <MonthHero
-          event={heroEvent}
-          isAtToday={isAtToday}
-          todayDay={todayDay}
-          viewYear={viewYear}
-          viewMonth={viewMonth}
-          onSelect={onSelect}
-        />
-      )}
       <MonthSection
         events={monthEvents}
+        heroEvent={heroEvent}
         viewMonth={viewMonth}
         viewYear={viewYear}
         todayDay={isAtToday ? todayDay : null}
@@ -4707,9 +4730,8 @@ const CalendarEmpty = ({ viewMonth, viewYear, allEvents, onMonthChange }) => {
   );
 };
 
-const MonthSection = ({ events, viewMonth, viewYear, todayDay, onSelect }) => {
+const MonthSection = ({ events, heroEvent, viewMonth, viewYear, todayDay, onSelect }) => {
   if (events.length === 0) return null;
-  const groups = groupEventsByWeek(events);
   const monthName = POLISH_MONTHS_NOMINATIVE[viewMonth - 1];
   return (
     <div className="panel">
@@ -4721,74 +4743,82 @@ const MonthSection = ({ events, viewMonth, viewYear, todayDay, onSelect }) => {
           </div>
         </div>
       </div>
-      <div className="cal-list">
-        {groups.map(g => (
-          <React.Fragment key={g.label}>
-            <div className="cal-week-label">{g.label} {monthName}</div>
-            {g.events.map((e, i) => (
-              <EventRow
-                key={`${e.personId}-${e.kind}-${i}`}
-                event={e}
-                isToday={e.day === todayDay}
-                onSelect={onSelect}
-              />
-            ))}
-          </React.Fragment>
+      <div className="smix-grid">
+        {events.map((e, i) => (
+          <EventCard
+            key={`${e.personId}-${e.kind}-${i}`}
+            event={e}
+            isHero={e === heroEvent}
+            isToday={e.day === todayDay}
+            onSelect={onSelect}
+          />
         ))}
       </div>
     </div>
   );
 };
 
-const EventRow = ({ event, isToday, onSelect }) => {
-  const { kind, person, day, yearsAgo, year } = event;
+const EventCard = ({ event, isHero, isToday, onSelect }) => {
+  const { kind, person, day, yearsAgo, year, month } = event;
   const tier = anniversaryTier(yearsAgo);
   const isLiving = kind === "birth" && !person.death;
   const name = displayName(person);
   const photoSrc = PHOTOS[person.id]?.thumb || null;
   const initial = initialOf(person);
-  const monthNameDopelniacz = POLISH_MONTHS_GENITIVE[event.month - 1];
+  const monthNameDopelniacz = POLISH_MONTHS_GENITIVE[month - 1];
+  const birthYear = person.birth ? yearNum(person.birth.date) : null;
   const deathYear = person.death ? yearNum(person.death.date) : null;
 
   let desc;
   if (kind === "birth" && isLiving) {
     desc = <>{yearsAgo}. urodziny</>;
   } else if (kind === "birth") {
-    desc = <>{yearsAgo}. rocznica urodzin{deathYear ? ` (${year}–${deathYear})` : ` (ur. ${year})`}</>;
+    desc = <>{yearsAgo}. rocznica urodzin{deathYear ? ` · ${year}–${deathYear}` : ` · ur. ${year}`}</>;
   } else {
-    const bYear = person.birth ? yearNum(person.birth.date) : null;
-    desc = <>{yearsAgo}. rocznica śmierci{bYear ? ` (${bYear}–${year})` : ` (zm. ${year})`}</>;
+    desc = <>{yearsAgo}. rocznica śmierci{birthYear ? ` · ${birthYear}–${year}` : ` · zm. ${year}`}</>;
   }
+
+  const classes = ["smix", kind];
+  if (!photoSrc) classes.push("no-photo");
+  if (tier) classes.push(`t${tier}`);
+  if (isHero) classes.push("hero");
+  if (isToday) classes.push("today");
+
+  const ariaLabel = kind === "birth"
+    ? `${name} – ${isLiving ? `${yearsAgo}. urodziny` : `${yearsAgo}. rocznica urodzin`}`
+    : `${name} – ${yearsAgo}. rocznica śmierci`;
 
   return (
     <div
-      className={`cal-event-row${isToday ? " cal-event-row--today" : ""}`}
+      className={classes.join(" ")}
       role="button"
       tabIndex={0}
       onClick={() => onSelect(person.id)}
       onKeyDown={onActivate(() => onSelect(person.id))}
+      aria-label={ariaLabel}
     >
-      <div className="cal-event-day">
-        <strong>{day}</strong>
-        <span className="cal-event-month">{monthNameDopelniacz}</span>
-      </div>
-      <div className="cal-event-kind" aria-hidden="true">
-        {kind === "birth" ? <span className="cal-kind-birth">★</span> : <span className="cal-kind-death">✦</span>}
-      </div>
-      <div className="cal-thumb">
+      <div className="smix-photo">
         {photoSrc
           ? <img src={photoSrc} alt="" loading="lazy"/>
-          : <span className="cal-thumb-initial">{initial}</span>
+          : <span className="smix-init">{initial}</span>
         }
-      </div>
-      <div className="cal-event-text">
-        <span className="cal-text-body">
-          <strong className="cal-name">{name}</strong>
-          <br/>
-          <span className="cal-event-desc">{desc}</span>
+        <span className="smix-kind-mark" aria-hidden="true">
+          {kind === "birth" ? "★" : "✦"}
         </span>
+        {isHero && tier && (
+          <span className="smix-seal" aria-hidden="true">{yearsAgo}</span>
+        )}
       </div>
-      {tier && <div className={`cal-anniv-badge cal-anniv-tier-${tier}`}>{yearsAgo} {plurYears(yearsAgo)}</div>}
+      <div className="smix-strip">
+        <div className="smix-strip-big">
+          <span className="smix-bd">{day}</span>
+          <span className="smix-bm">{monthNameDopelniacz}</span>
+        </div>
+        <div className="smix-strip-text">
+          <div className="smix-name">{name}</div>
+          <div className="smix-desc">{desc}</div>
+        </div>
+      </div>
     </div>
   );
 };
@@ -4805,55 +4835,38 @@ const YearOnlySection = ({ events, viewYear, onSelect }) => {
           </div>
         </div>
       </div>
-      <div className="cal-list">
+      <div className="yo-row">
         {events.map((e, i) => {
           const { kind, person, year, yearsAgo } = e;
           const tier = anniversaryTier(yearsAgo);
-          const isLiving = kind === "birth" && !person.death;
           const name = displayName(person);
           const photoSrc = PHOTOS[person.id]?.thumb || null;
           const initial = initialOf(person);
-          const bYear = person.birth ? yearNum(person.birth.date) : null;
-          const dYear = person.death ? yearNum(person.death.date) : null;
-
-          let desc;
-          if (kind === "birth" && isLiving) {
-            desc = <>{yearsAgo}. rocznica urodzin (ur. {year})</>;
-          } else if (kind === "birth") {
-            desc = <>{yearsAgo}. rocznica urodzin{dYear ? ` (${year}–${dYear})` : ` (ur. ${year})`}</>;
-          } else {
-            desc = <>{yearsAgo}. rocznica śmierci{bYear ? ` (${bYear}–${year})` : ` (zm. ${year})`}</>;
-          }
+          const dsText = kind === "birth"
+            ? `${yearsAgo}. rocznica urodzin · ${year}`
+            : `${yearsAgo}. rocznica śmierci · ${year}`;
 
           return (
             <div
               key={`${e.personId}-${e.kind}-${i}`}
-              className="cal-event-row cal-year-row"
+              className="yo-item"
               role="button"
               tabIndex={0}
               onClick={() => onSelect(person.id)}
               onKeyDown={onActivate(() => onSelect(person.id))}
+              aria-label={`${name} – ${dsText}`}
             >
-              <div className="cal-event-day">
-                <strong>{year}</strong>
-              </div>
-              <div className="cal-event-kind" aria-hidden="true">
-                {kind === "birth" ? <span className="cal-kind-birth">★</span> : <span className="cal-kind-death">✦</span>}
-              </div>
-              <div className="cal-thumb">
+              <div className="yo-av">
                 {photoSrc
                   ? <img src={photoSrc} alt="" loading="lazy"/>
-                  : <span className="cal-thumb-initial">{initial}</span>
+                  : initial
                 }
               </div>
-              <div className="cal-event-text">
-                <span className="cal-text-body">
-                  <strong className="cal-name">{name}</strong>
-                  <br/>
-                  <span className="cal-event-desc">{desc}</span>
-                </span>
+              <div className="yo-text">
+                <strong>{name}</strong>
+                <span className="yo-ds">{dsText}</span>
               </div>
-              {tier && <div className={`cal-anniv-badge cal-anniv-tier-${tier}`}>{yearsAgo} {plurYears(yearsAgo)}</div>}
+              {tier && <span className={`cal-anniv-badge cal-anniv-tier-${tier}`}>{yearsAgo}</span>}
             </div>
           );
         })}
