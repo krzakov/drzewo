@@ -2986,6 +2986,8 @@ const layoutDescendants = (rootId, visited, depth = 0, maxDepth = 99, parentId =
     const rightSpouseX = rootX + rootCard.w + COUPLE_GAP;
     const coupleMid0   = leftSpouseX + leftCard.w + COUPLE_GAP/2;
     const coupleMid1   = rootX + rootCard.w + COUPLE_GAP/2;
+    const leftSpouseCenterX  = leftSpouseX  + leftCard.w  / 2;
+    const rightSpouseCenterX = rightSpouseX + rightCard.w / 2;
     const rootCenterX  = rootX + rootCard.w/2;
 
     const nodes = [
@@ -2997,6 +2999,26 @@ const layoutDescendants = (rootId, visited, depth = 0, maxDepth = 99, parentId =
       { x1: leftSpouseX + leftCard.w, y1: rowH/2, x2: rootX,        y2: rowH/2, kind: "couple", a: leftSpouse.id, b: rootId,         familyId: marriages[0].family.id },
       { x1: rootX + rootCard.w,        y1: rowH/2, x2: rightSpouseX, y2: rowH/2, kind: "couple", a: rootId,         b: rightSpouse.id, familyId: marriages[1].family.id },
     ];
+
+    // Partycja dzieci każdej pary: kids brought by the spouse (step-kids) trafiają
+    // na zewnętrzną stronę bloku (bliżej kotwicy = środek karty partnera).
+    // m0 (leftSpouse po lewej): [stepKids leftSpouse'a, wspólne dzieci]
+    // m1 (rightSpouse po prawej): [wspólne dzieci, stepKids rightSpouse'a]
+    const partition = (children, layouts) => {
+      const stepKids = [], stepLayouts = [];
+      const otherKids = [], otherLayouts = [];
+      children.forEach((c, i) => {
+        if (soloParentByChild.has(c.id)) { stepKids.push(c); stepLayouts.push(layouts[i]); }
+        else { otherKids.push(c); otherLayouts.push(layouts[i]); }
+      });
+      return { stepKids, stepLayouts, otherKids, otherLayouts };
+    };
+    const m0Part = partition(m0Children, m0Layouts);
+    const m1Part = partition(m1Children, m1Layouts);
+    const m0OrderedKids   = [...m0Part.stepKids, ...m0Part.otherKids];
+    const m0OrderedLayouts = [...m0Part.stepLayouts, ...m0Part.otherLayouts];
+    const m1OrderedKids   = [...m1Part.otherKids, ...m1Part.stepKids];
+    const m1OrderedLayouts = [...m1Part.otherLayouts, ...m1Part.stepLayouts];
 
     const placeBlock = (children, layouts, baseX) => {
       let cursorX = baseX;
@@ -3021,49 +3043,74 @@ const layoutDescendants = (rootId, visited, depth = 0, maxDepth = 99, parentId =
           }
           edges.push(shifted);
         });
-        placed.push({ id: c.id, childCenter: sx + cl.rootCenterX });
+        const stepParentId = soloParentByChild.get(c.id) || null;
+        placed.push({ id: c.id, childCenter: sx + cl.rootCenterX, stepParentId });
         cursorX += cl.width + H_GAP;
         maxChildHeight = Math.max(maxChildHeight, cl.height);
       });
       return { placed, maxChildHeight };
     };
-    const m0Res = placeBlock(m0Children, m0Layouts, childStartX);
-    const m1Res = placeBlock(m1Children, m1Layouts, childStartX + W0 + (haveBoth ? H_GAP : 0));
+    const m0Res = placeBlock(m0OrderedKids, m0OrderedLayouts, childStartX);
+    const m1Res = placeBlock(m1OrderedKids, m1OrderedLayouts, childStartX + W0 + (haveBoth ? H_GAP : 0));
 
-    const emit = (placedKids, coupleMidX) => {
-      if (placedKids.length === 0) return;
+    // Emit STEM + BRANCH dla jednej "grupy" dzieci (wszystkie wychodzą z tej samej
+    // kotwicy). Wywołujemy raz na grupę: wspólne dzieci pary (z couple-mid) oraz
+    // odrębnie step-kids każdego z partnerów (z karty tego partnera).
+    const emitGroup = (kids, anchorX, parent, parentHasSpouse) => {
+      if (kids.length === 0) return;
       const midY = rowH + (V_GAP - rowH)/2;
       const topY = rowH / 2;
       const bottomY = V_GAP;
-      const dxs = placedKids.map(p => Math.abs(p.childCenter - coupleMidX));
+      const dxs = kids.map(p => Math.abs(p.childCenter - anchorX));
       const nonZeroDxs = dxs.filter(d => d > 0.5);
       const familyMinAbsDx = nonZeroDxs.length ? Math.min(...nonZeroDxs) : 0;
       edges.push({
         kind: "stem",
-        parent: rootId,
-        parentHasSpouse: true,
-        childIds: placedKids.map(p => p.id),
-        x: coupleMidX,
+        parent,
+        parentHasSpouse,
+        childIds: kids.map(p => p.id),
+        x: anchorX,
         y1: topY, y2: midY,
-        x1: coupleMidX, x2: coupleMidX,
+        x1: anchorX, x2: anchorX,
       });
-      placedKids.forEach(({ id, childCenter }) => {
+      kids.forEach(({ id, childCenter }) => {
         edges.push({
           kind: "branch",
-          parent: rootId,
+          parent,
           child: id,
-          parentHasSpouse: true,
-          parentX: coupleMidX,
+          parentHasSpouse,
+          parentX: anchorX,
           midY,
           childX: childCenter,
           bottomY,
           familyMinAbsDx,
-          x1: coupleMidX, y1: midY, x2: childCenter, y2: bottomY,
+          x1: anchorX, y1: midY, x2: childCenter, y2: bottomY,
         });
       });
     };
-    emit(m0Res.placed, coupleMid0);
-    emit(m1Res.placed, coupleMid1);
+    const splitByStepParent = (placed) => {
+      const joint = [];
+      const byStep = new Map();
+      placed.forEach(p => {
+        if (p.stepParentId) {
+          let arr = byStep.get(p.stepParentId);
+          if (!arr) { arr = []; byStep.set(p.stepParentId, arr); }
+          arr.push(p);
+        } else {
+          joint.push(p);
+        }
+      });
+      return { joint, byStep };
+    };
+    const m0Split = splitByStepParent(m0Res.placed);
+    const m1Split = splitByStepParent(m1Res.placed);
+    emitGroup(m0Split.joint, coupleMid0, rootId, true);
+    emitGroup(m1Split.joint, coupleMid1, rootId, true);
+    // Step-kids wchodzące przez partnera (solo-rodzina partnera) - z karty partnera.
+    const leftStepKids  = m0Split.byStep.get(leftSpouse.id)  || [];
+    const rightStepKids = m1Split.byStep.get(rightSpouse.id) || [];
+    emitGroup(leftStepKids,  leftSpouseCenterX,  leftSpouse.id,  false);
+    emitGroup(rightStepKids, rightSpouseCenterX, rightSpouse.id, false);
 
     const maxChildHeight = Math.max(m0Res.maxChildHeight, m1Res.maxChildHeight);
     const height = rowH + (maxChildHeight > 0 ? V_GAP - rowH + maxChildHeight : 0);
@@ -3087,7 +3134,11 @@ const layoutDescendants = (rootId, visited, depth = 0, maxDepth = 99, parentId =
   const rootCenterX = rootX + rootCard.w/2;
   const nodes = [{ id: rootId, x: rootX, y: 0, w: rootCard.w, h: rowH, lines: rootCard.lines, dates: rootCard.dates, isSpouse: false, depth, parentId, spouseOf: null }];
   const edges = [];
-  // pozycjonuj małżonków po prawej, łącz couple-line
+  // pozycjonuj małżonków po prawej, łącz couple-line; przy okazji zapamiętaj
+  // środki couple-linii (per małżeństwo) i środki kart małżonków - potrzebne
+  // przy kotwiczeniu pionowej "stem"-belki dla różnych grup dzieci.
+  const coupleMidByFamilyId = new Map();
+  const spouseCenterById = new Map();
   let cursor = rootX + rootCard.w;
   let lastRightX = rootX + rootCard.w;
   spouses.forEach((sp, i) => {
@@ -3095,23 +3146,78 @@ const layoutDescendants = (rootId, visited, depth = 0, maxDepth = 99, parentId =
     const sx = cursor + COUPLE_GAP;
     nodes.push({ id: sp.id, x: sx, y: 0, w: sc.w, h: rowH, lines: sc.lines, dates: sc.dates, isSpouse: true, depth, parentId: null, spouseOf: rootId });
     edges.push({ x1: lastRightX, y1: rowH/2, x2: sx, y2: rowH/2, kind: "couple", a: rootId, b: sp.id, familyId: marriagesWithSpouse[i].family.id });
+    coupleMidByFamilyId.set(marriagesWithSpouse[i].family.id, lastRightX + COUPLE_GAP/2);
+    spouseCenterById.set(sp.id, sx + sc.w/2);
     cursor = sx + sc.w;
     lastRightX = cursor;
   });
 
-  // Linia do dzieci powinna wychodzić ze środka linii łączącej parę
-  // (między prawą krawędzią roota a lewą krawędzią pierwszego małżonka),
-  // a nie ze środka całego rzędu - przy nierównych szerokościach kart
-  // środek rzędu nie pokrywa się ze środkiem couple-line.
-  const coupleMidX = spouses.length > 0
-    ? (rootX + rootCard.w + COUPLE_GAP/2)
-    : rootCenterX;
+  // === Grupowanie dzieci po źródle pochodzenia ===
+  // Każda grupa dostaje własną kotwicę X dla pionowej "stem"-belki:
+  //   - dzieci wspólne z małżeństwa z partnerem  -> środek couple-linii tego małżeństwa
+  //   - dzieci z solo-rodziny roota (brak partnera w m.spouse) -> środek karty roota
+  //   - "step-kids" doklejone przez solo-rodzinę partnera (soloParentByChild) -> środek karty tego partnera
+  // Dzięki temu w drzewie wyraźnie widać, że np. dziecko z poprzedniego związku jednego
+  // z małżonków pochodzi tylko od niego, a nie od pary.
+  const groups = []; // { anchorX, parent, parentHasSpouse, kidIds: Set<string> }
+  marriages.forEach(m => {
+    const stepKids = [];
+    const otherKids = [];
+    for (const c of m.children) {
+      if (soloParentByChild.has(c.id)) stepKids.push(c);
+      else otherKids.push(c);
+    }
+    if (otherKids.length) {
+      if (m.spouse) {
+        groups.push({
+          anchorX: coupleMidByFamilyId.get(m.family.id),
+          parent: rootId,
+          parentHasSpouse: true,
+          kidIds: new Set(otherKids.map(c => c.id)),
+        });
+      } else {
+        groups.push({
+          anchorX: rootCenterX,
+          parent: rootId,
+          parentHasSpouse: false,
+          kidIds: new Set(otherKids.map(c => c.id)),
+        });
+      }
+    }
+    if (stepKids.length && m.spouse) {
+      groups.push({
+        anchorX: spouseCenterById.get(m.spouse.id),
+        parent: m.spouse.id,
+        parentHasSpouse: false,
+        kidIds: new Set(stepKids.map(c => c.id)),
+      });
+    }
+  });
+
+  // Sortuj grupy od lewej do prawej po kotwicy - dzieci ułożą się pod swoim
+  // rodzicem/parą bez przecinania krawędzi.
+  groups.sort((a, b) => a.anchorX - b.anchorX);
+
+  // Zbuduj porządek dzieci wg grup. W obrębie grupy zachowujemy oryginalną
+  // kolejność (sortowanie po dacie urodzenia z getMarriages).
+  const orderedKids = [];
+  const orderedLayouts = [];
+  const groupIdxByKid = new Map();
+  groups.forEach((g, gi) => {
+    allKids.forEach((c, ki) => {
+      if (g.kidIds.has(c.id)) {
+        orderedKids.push(c);
+        orderedLayouts.push(childLayouts[ki]);
+        groupIdxByKid.set(c.id, gi);
+      }
+    });
+  });
 
   let cursorX = (width - totalChildW)/2;
   let maxChildHeight = 0;
-  const placedKids = [];
-  allKids.forEach((c, i) => {
-    const cl = childLayouts[i];
+  const placedKids = []; // {id, childCenter, groupIdx}
+  orderedKids.forEach((c, i) => {
+    const cl = orderedLayouts[i];
     if (cl.width === 0) return;
     const sx = cursorX, sy = V_GAP;
     cl.nodes.forEach(n => nodes.push({ ...n, x: n.x + sx, y: n.y + sy }));
@@ -3135,52 +3241,58 @@ const layoutDescendants = (rootId, visited, depth = 0, maxDepth = 99, parentId =
       edges.push(shifted);
     });
     const childCenter = sx + cl.rootCenterX;
-    placedKids.push({ id: c.id, childCenter });
+    placedKids.push({ id: c.id, childCenter, groupIdx: groupIdxByKid.get(c.id) });
     cursorX += cl.width + H_GAP;
     maxChildHeight = Math.max(maxChildHeight, cl.height);
   });
 
-  // Emit a single STEM (vertical line from parent to busbar Y) and one BRANCH
-  // (horizontal + drop) per child. The stem is shared by all siblings, so
-  // there is no overdraw on the long vertical segment. The junction dot at
-  // the couple line is rendered from the stem's start.
+  // Emit STEM + BRANCH dla każdej grupy osobno. Każda grupa ma własną
+  // kotwicę X, więc jej pionowa belka wychodzi z odpowiedniego rodzica/pary,
+  // a busbar (poziomy poziom midY) jest wspólny dla wszystkich grup w rzędzie.
   if (placedKids.length > 0) {
     const midY = rowH + (V_GAP - rowH)/2;
     const topY = rowH / 2;
     const bottomY = V_GAP;
-    // Bierzemy najmniejszy NIEZEROWY |dx| - dziecko trafiające dokładnie pod
-    // środek pary (np. środkowe z trójki) ma dx≈0 i obsługuje je prosta gałąź
-    // bez zakrętu; gdybyśmy włączyli je do min(), wszystkie rodzeństwa
-    // dostałyby r=0 i przez to ostre rogi.
-    const dxs = placedKids.map(p => Math.abs(p.childCenter - coupleMidX));
-    const nonZeroDxs = dxs.filter(d => d > 0.5);
-    const familyMinAbsDx = nonZeroDxs.length ? Math.min(...nonZeroDxs) : 0;
-    edges.push({
-      kind: "stem",
-      parent: rootId,
-      parentHasSpouse: spouses.length > 0,
-      childIds: placedKids.map(p => p.id),
-      x: coupleMidX,
-      y1: topY,
-      y2: midY,
-      // bounding box dla narzędzi pomocniczych
-      x1: coupleMidX, x2: coupleMidX,
+    const kidsByGroup = new Map();
+    placedKids.forEach(pk => {
+      let arr = kidsByGroup.get(pk.groupIdx);
+      if (!arr) { arr = []; kidsByGroup.set(pk.groupIdx, arr); }
+      arr.push(pk);
     });
-    placedKids.forEach(({ id, childCenter }) => {
+    for (const [gIdx, kids] of kidsByGroup) {
+      const g = groups[gIdx];
+      const anchorX = g.anchorX;
+      // Bierzemy najmniejszy NIEZEROWY |dx| - dziecko trafiające dokładnie pod
+      // kotwicę ma dx≈0 i obsługuje je prosta gałąź bez zakrętu; gdybyśmy włączyli
+      // je do min(), wszystkie rodzeństwa dostałyby r=0 i przez to ostre rogi.
+      const dxs = kids.map(p => Math.abs(p.childCenter - anchorX));
+      const nonZeroDxs = dxs.filter(d => d > 0.5);
+      const familyMinAbsDx = nonZeroDxs.length ? Math.min(...nonZeroDxs) : 0;
       edges.push({
-        kind: "branch",
-        parent: rootId,
-        child: id,
-        parentHasSpouse: spouses.length > 0,
-        parentX: coupleMidX,
-        midY,
-        childX: childCenter,
-        bottomY,
-        familyMinAbsDx,
-        // bbox/legacy
-        x1: coupleMidX, y1: midY, x2: childCenter, y2: bottomY,
+        kind: "stem",
+        parent: g.parent,
+        parentHasSpouse: g.parentHasSpouse,
+        childIds: kids.map(p => p.id),
+        x: anchorX,
+        y1: topY,
+        y2: midY,
+        x1: anchorX, x2: anchorX,
       });
-    });
+      kids.forEach(({ id, childCenter }) => {
+        edges.push({
+          kind: "branch",
+          parent: g.parent,
+          child: id,
+          parentHasSpouse: g.parentHasSpouse,
+          parentX: anchorX,
+          midY,
+          childX: childCenter,
+          bottomY,
+          familyMinAbsDx,
+          x1: anchorX, y1: midY, x2: childCenter, y2: bottomY,
+        });
+      });
+    }
   }
   const height = rowH + (allKids.length > 0 ? V_GAP - rowH + maxChildHeight : 0);
   return { width, height, nodes, edges, rootCenterX, rootW: rootCard.w, rowH };
