@@ -492,23 +492,6 @@
     max-width: 240px;
   }
 
-  /* Tree legend popover */
-  .tree-legend-wrap { position: relative; display: inline-flex; }
-  .tree-legend {
-    position: absolute; top: calc(100% + 8px); left: 0; z-index: 25;
-    width: 256px; padding: 12px 14px;
-    background: var(--paper); border: 1px solid var(--line);
-    border-radius: 12px; box-shadow: var(--shadow-lg);
-    font-size: 12px; color: var(--ink-2);
-  }
-  .tlg-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
-  .tlg-glyph { color: var(--ink-3); margin-left: auto; font-size: 13px; }
-  .tlg-sw { width: 18px; height: 14px; border-radius: 4px; border: 1px solid var(--ink-4); flex: 0 0 auto; }
-  .tlg-line { flex: 0 0 auto; }
-  .tlg-band { width: 18px; height: 14px; border-radius: 4px; background: oklch(0.95 0.022 70); border: 1px solid var(--line-2); flex: 0 0 auto; }
-  .tlg-sep { height: 1px; background: var(--line-2); margin: 7px 0; }
-  .tlg-hint { margin-top: 8px; font-size: 11px; font-style: italic; color: var(--ink-3); line-height: 1.4; }
-
   .tree-stage {
     position: relative;
     flex: 1;
@@ -3813,43 +3796,6 @@ const TreeMinimap = ({ layout, canvasRef, zoom, pad }) => {
   );
 };
 
-/* Legenda drzewa — zwięzły, zwijany dymek tłumaczący słownik wizualny
-   (kolor płci, linie małżeństwa/związku, kropka łączenia, złota ramka założycieli). */
-const TreeLegend = () => {
-  const [open, setOpen] = useState(false);
-  const wrapRef = useRef(null);
-  useEffect(() => {
-    if (!open) return;
-    const onDoc = (e) => { if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false); };
-    const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
-    document.addEventListener("mousedown", onDoc);
-    document.addEventListener("keydown", onKey);
-    return () => { document.removeEventListener("mousedown", onDoc); document.removeEventListener("keydown", onKey); };
-  }, [open]);
-  return (
-    <span className="tree-legend-wrap" ref={wrapRef}>
-      <button className={`toolbar-btn ${open ? "on" : ""}`} onClick={() => setOpen(o => !o)}
-              aria-expanded={open} aria-label="Legenda drzewa" title="Legenda">
-        <Ic size={13} d={<><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/></>}/> Legenda
-      </button>
-      {open && (
-        <div className="tree-legend" role="dialog" aria-label="Legenda drzewa">
-          <div className="tlg-row"><span className="tlg-sw" style={{background:"oklch(0.955 0.03 245)", borderColor:"oklch(0.66 0.11 245)"}}/>Mężczyzna <span className="tlg-glyph">♂</span></div>
-          <div className="tlg-row"><span className="tlg-sw" style={{background:"oklch(0.965 0.03 22)", borderColor:"oklch(0.70 0.13 22)"}}/>Kobieta <span className="tlg-glyph">♀</span></div>
-          <div className="tlg-row"><span className="tlg-sw" style={{background:"oklch(0.96 0.012 70)", borderColor:"oklch(0.78 0.012 70)"}}/>Płeć nieznana</div>
-          <div className="tlg-sep"/>
-          <div className="tlg-row"><svg className="tlg-line" width="34" height="10"><line x1="1" y1="5" x2="33" y2="5" stroke="oklch(0.62 0.08 30)" strokeWidth="1.6" strokeDasharray="4 3" strokeLinecap="round"/></svg>Małżeństwo</div>
-          <div className="tlg-row"><svg className="tlg-line" width="34" height="10"><line x1="1" y1="5" x2="33" y2="5" stroke="oklch(0.62 0.08 30)" strokeWidth="1.6" strokeDasharray="1.2 3.4" strokeLinecap="round"/></svg>Związek nieformalny</div>
-          <div className="tlg-row"><svg className="tlg-line" width="34" height="14"><line x1="17" y1="1" x2="17" y2="13" stroke="oklch(0.66 0.03 60)" strokeWidth="1.4"/><circle cx="17" cy="2.5" r="2.4" fill="oklch(0.66 0.03 60)"/></svg>Dzieci z tego związku</div>
-          <div className="tlg-sep"/>
-          <div className="tlg-row"><span className="tlg-sw" style={{background:"oklch(0.93 0.07 85)", borderColor:"oklch(0.72 0.13 85)", borderWidth:"2px"}}/>Założyciele rodu</div>
-          <div className="tlg-row"><span className="tlg-band"/>Pasy = kolejne pokolenia (G1, G2…)</div>
-          <div className="tlg-hint">Najedź lub zaznacz osobę, aby podświetlić jej linię do przodków.</div>
-        </div>
-      )}
-    </span>
-  );
-};
 
 const TreeSVG = ({ rootId, onSelect, selectedId, zoom, setZoom, rounded, treeApi }) => {
   // Śledzimy szerokość okna - przy zmianie aktualizujemy CARD_SCALE
@@ -3946,25 +3892,13 @@ const TreeSVG = ({ rootId, onSelect, selectedId, zoom, setZoom, rounded, treeApi
     };
   }, []);
 
-  // „Dopasuj" / reset — udostępniane do paska narzędzi w App przez treeApi (ref).
+  // Reset powiększenia — udostępniany do paska narzędzi w App przez treeApi (ref).
   useEffect(() => {
     if (!treeApi) return;
     treeApi.current = {
-      fit: () => {
-        const canvas = canvasRef.current;
-        if (!canvas) return;
-        const z = Math.min(2.5, Math.max(0.4, +Math.min(canvas.clientWidth / w, canvas.clientHeight / h).toFixed(3)));
-        pendingAnchor.current = null;
-        setZoomRef.current(z);
-        requestAnimationFrame(() => {
-          const rootNode = layout.nodes[0];
-          if (rootNode) canvas.scrollLeft = Math.max(0, (pad + rootNode.x + rootNode.w / 2) * z - canvas.clientWidth / 2);
-          canvas.scrollTop = 0;
-        });
-      },
       reset: () => { pendingAnchor.current = null; setZoomRef.current(1); },
     };
-  }, [treeApi, w, h, layout]);
+  }, [treeApi]);
 
   // Przypięte etykiety pokoleń: lewy pasek przewija się tylko pionowo razem z kanwą,
   // więc „G1, G2…" pozostają widoczne podczas poziomego panoramowania.
@@ -6058,7 +5992,6 @@ function App() {
   // Tree controls
   const [rootId, setRootId] = useState(_init.rootId);
   const [zoom, setZoom] = useState(1);
-  const [rounded, setRounded] = useState(true);
   const treeApiRef = useRef(null);
 
   // Timeline
@@ -6261,21 +6194,14 @@ function App() {
                 <span className="tree-view-caption" title="Bieżący widok drzewa">
                   {rootOptions.find(o => o.id === rootId)?.label || "Cały ród"}
                 </span>
-                <TreeLegend/>
                 <div className="toolbar-spacer"/>
-                <button className={`toolbar-btn ${rounded ? "on" : ""}`} onClick={()=>setRounded(r=>!r)}
-                        aria-pressed={rounded} title="Zaokrąglone narożniki linii"
-                        aria-label="Przełącz zaokrąglenie linii drzewa">
-                  {rounded ? "Łuki" : "Kąty"}
-                </button>
                 <div className="toolbar-group">
                   <button className="toolbar-btn" onClick={()=>setZoom(z=>Math.max(0.4, +(z-0.1).toFixed(2)))} title="Pomniejsz" aria-label="Pomniejsz drzewo"><IconZoomOut size={13}/></button>
                   <button className="toolbar-btn" onClick={()=>setZoom(z=>Math.min(2.5, +(z+0.1).toFixed(2)))} title="Powiększ" aria-label="Powiększ drzewo"><IconZoomIn size={13}/></button>
                 </div>
-                <button className="toolbar-btn" onClick={()=>treeApiRef.current?.fit()} title="Dopasuj do ekranu" aria-label="Dopasuj drzewo do ekranu">Dopasuj</button>
                 <button className="zoom-readout" onClick={()=>treeApiRef.current?.reset()} title="Przywróć 100%" aria-label="Przywróć powiększenie do 100%">{Math.round(zoom*100)}%</button>
               </div>
-              <TreeSVG rootId={rootId} onSelect={goTo} selectedId={selectedId} zoom={zoom} setZoom={setZoom} treeApi={treeApiRef} rounded={rounded}/>
+              <TreeSVG rootId={rootId} onSelect={goTo} selectedId={selectedId} zoom={zoom} setZoom={setZoom} treeApi={treeApiRef} rounded={true}/>
               {!selectedId && (
                 <div className="tree-hint">
                   <span className="dot"/>
