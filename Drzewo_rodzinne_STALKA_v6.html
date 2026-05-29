@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Drzewo rodzinne STALKA</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,14 +12,16 @@
     --paper:        oklch(0.985 0.008 80);
     --paper-2:      oklch(0.97 0.012 75);
     --paper-3:      oklch(0.93 0.018 75);
+    --paper-4:      oklch(0.90 0.02 75);
     --ink:          oklch(0.22 0.015 50);
     --ink-2:        oklch(0.42 0.012 50);
-    --ink-3:        oklch(0.62 0.012 50);
+    --ink-3:        oklch(0.555 0.014 50);
     --ink-4:        oklch(0.78 0.01 50);
     --line:         oklch(0.88 0.012 70);
     --line-2:       oklch(0.93 0.012 70);
 
     --warm:         oklch(0.58 0.13 45);   /* terracotta */
+    --warm-2:       oklch(0.49 0.14 42);   /* darker terracotta — „Dziś" accent, AA on paper */
     --warm-soft:    oklch(0.92 0.04 50);
     --warm-ink:     oklch(0.36 0.09 40);
 
@@ -37,6 +39,7 @@
     --rose-soft:    oklch(0.93 0.035 20);
     --rose-ink:     oklch(0.38 0.08 15);
 
+    --shadow-xs:    0 1px 2px oklch(0.20 0.02 50 / 0.05);
     --shadow-sm:    0 1px 2px oklch(0.20 0.02 50 / 0.06), 0 1px 1px oklch(0.20 0.02 50 / 0.04);
     --shadow-md:    0 4px 12px oklch(0.20 0.02 50 / 0.07), 0 2px 4px oklch(0.20 0.02 50 / 0.04);
     --shadow-lg:    0 12px 28px oklch(0.20 0.02 50 / 0.10), 0 4px 10px oklch(0.20 0.02 50 / 0.05);
@@ -44,9 +47,12 @@
     --serif: "Lora", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
     --sans:  "Nunito Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
+    /* sticky header+tabs height; kept in sync at runtime via ResizeObserver */
+    --header-h: 142px;
+
     --cal-tier-100: oklch(0.85 0.13 90);
     --cal-tier-50:  oklch(0.78 0.13 60);
-    --cal-tier-25:  oklch(0.85 0.10 75);
+    --cal-tier-25:  oklch(0.82 0.12 72);
     --cal-tier-5:   oklch(0.94 0.012 70);
     --cal-tier-text-100: oklch(0.30 0.05 70);
     --cal-tier-text-50:  oklch(0.28 0.06 50);
@@ -65,13 +71,15 @@
       --paper:        #fdfcf8;
       --paper-2:      #f6f1e9;
       --paper-3:      #ebe3d3;
+      --paper-4:      #e2d8c6;
       --ink:          #2d2823;
       --ink-2:        #5c534a;
-      --ink-3:        #8a8175;
+      --ink-3:        #79705f;
       --ink-4:        #b8b0a3;
       --line:         #ddd5c7;
       --line-2:       #ebe4d5;
       --warm:         #c46a4a;
+      --warm-2:       #a04d2c;
       --warm-soft:    #eed9c8;
       --warm-ink:     #804930;
       --cool:         #7088a8;
@@ -84,12 +92,13 @@
       --rose:         #b86e5e;
       --rose-soft:    #e8d5cf;
       --rose-ink:     #6e3b30;
+      --shadow-xs:    0 1px 2px rgba(50,40,30,0.05);
       --shadow-sm:    0 1px 2px rgba(50,40,30,0.06), 0 1px 1px rgba(50,40,30,0.04);
       --shadow-md:    0 4px 12px rgba(50,40,30,0.07), 0 2px 4px rgba(50,40,30,0.04);
       --shadow-lg:    0 12px 28px rgba(50,40,30,0.10), 0 4px 10px rgba(50,40,30,0.05);
       --cal-tier-100: #e3c971;
       --cal-tier-50:  #d99560;
-      --cal-tier-25:  #e6c987;
+      --cal-tier-25:  #dcbb6b;
       --cal-tier-5:   #f1ede5;
       --cal-tier-text-100: #4a3d22;
       --cal-tier-text-50:  #4a2e1a;
@@ -120,6 +129,65 @@
   h1,h2,h3,h4 { font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; margin: 0; color: var(--ink); }
   button { font: inherit; color: inherit; cursor: pointer; }
 
+  /* === Skip link === */
+  .skip-link {
+    position: fixed; top: 8px; left: 8px; z-index: 200;
+    transform: translateY(-150%);
+    background: var(--paper); color: var(--warm-ink);
+    border: 1px solid var(--warm); border-radius: 8px;
+    padding: 8px 14px; font-family: var(--sans); font-size: 13px; font-weight: 600;
+    box-shadow: var(--shadow-md); text-decoration: none;
+    transition: transform .15s ease;
+  }
+  .skip-link:focus { transform: translateY(0); outline: none; }
+
+  /* === Shared keyboard focus ring === */
+  .tab:focus-visible, .filter-pill:focus-visible, .toolbar-btn:focus-visible,
+  .nav-back:focus-visible, .sheet-btn:focus-visible, .lb-btn:focus-visible,
+  .pc-action:focus-visible, .cal-nav-pill:focus-visible, .tl-mode-btn:focus-visible,
+  .gal-sort-btn:focus-visible {
+    outline: 2px solid var(--warm); outline-offset: 2px;
+  }
+  .lb-nav:focus-visible, .lb-close:focus-visible {
+    outline: 2px solid var(--warm); outline-offset: 2px;
+  }
+
+  /* === „Pokaż w drzewie" action in person card === */
+  .pc-actions { margin-top: 12px; }
+  .pc-action {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 13px; border-radius: 999px;
+    background: var(--warm-soft); border: 1px solid var(--warm);
+    color: var(--warm-ink); font-size: 12.5px; font-weight: 600;
+    font-family: var(--sans);
+    transition: background .12s, color .12s, transform .08s;
+  }
+  .pc-action:hover { background: var(--warm); color: #fff; }
+  .pc-action:active { transform: translateY(1px); }
+
+  /* === Error boundary button === */
+  .err-btn {
+    margin-top: 14px; padding: 8px 16px; border-radius: 8px;
+    background: var(--warm-soft); border: 1px solid var(--warm); color: var(--warm-ink);
+    font-family: var(--sans); font-size: 13px; font-weight: 600;
+    transition: background .12s, color .12s;
+  }
+  .err-btn:hover { background: var(--warm); color: #fff; }
+  .err-btn:focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; }
+
+  /* === Reduced motion === */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
+    .tree-hint .dot { animation: none !important; opacity: 1 !important; }
+    .card:hover, .gal-card:hover, .person-card-mini:hover,
+    .stat-card:hover, .smix:hover, .yo-item:hover { transform: none !important; }
+  }
+
   /* === Loading === */
   #loading {
     position: fixed; inset: 0;
@@ -132,7 +200,23 @@
   }
   #loading .l-title { font-size: 28px; font-style: italic; color: var(--warm-ink); }
   #loading .l-sub { font-family: var(--sans); font-size: 12px; color: var(--ink-3); letter-spacing: 0.06em; text-transform: uppercase; }
+  #loading .l-bar {
+    margin-top: 14px; width: 140px; height: 3px; border-radius: 99px;
+    background: var(--line); overflow: hidden; position: relative;
+  }
+  #loading .l-bar::before {
+    content: ""; position: absolute; top: 0; left: 0; height: 100%; width: 40%;
+    border-radius: 99px; background: var(--warm);
+    animation: l-slide 1.1s ease-in-out infinite;
+  }
+  @keyframes l-slide {
+    0%   { left: -40%; }
+    100% { left: 100%; }
+  }
   #loading.hidden { display: none; }
+  @media (prefers-reduced-motion: reduce) {
+    #loading .l-bar::before { animation: none; left: 30%; width: 40%; }
+  }
 
   /* === Header === */
   .app-header {
@@ -200,7 +284,7 @@
   }
   .tab {
     background: none; border: 0; padding: 10px 16px 12px;
-    font-size: 12.5px; letter-spacing: 0.05em; color: var(--ink-3);
+    font-size: 12.5px; letter-spacing: 0.08em; color: var(--ink-3);
     border-bottom: 2px solid transparent;
     display: inline-flex; align-items: center; gap: 8px;
     text-transform: uppercase; font-weight: 500;
@@ -209,12 +293,40 @@
   .tab.active { color: var(--warm-ink); border-bottom-color: var(--warm); }
   .tab .count { font-size: 10px; color: var(--ink-3); background: var(--paper-3); padding: 1px 7px; border-radius: 999px; font-weight: 600; }
   .tab.active .count { background: var(--warm-soft); color: var(--warm-ink); }
+  .tab-cue { width: 6px; height: 6px; border-radius: 50%; background: var(--warm); margin-left: 2px; align-self: center; }
+
+  /* === First-run intro === */
+  .intro-overlay {
+    position: fixed; inset: 0; z-index: 120;
+    background: oklch(0.20 0.02 50 / 0.45);
+    -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .intro-card {
+    background: var(--paper); border: 1px solid var(--line);
+    border-radius: 16px; box-shadow: var(--shadow-lg);
+    max-width: 460px; width: 100%; padding: 26px 28px;
+  }
+  .intro-eyebrow { font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-3); font-weight: 700; }
+  .intro-title { font-size: 28px; margin: 6px 0 14px; }
+  .intro-title .accent { font-style: italic; color: var(--warm-ink); font-weight: 500; }
+  .intro-steps { margin: 0 0 14px; padding-left: 20px; display: flex; flex-direction: column; gap: 7px; font-size: 14px; color: var(--ink-2); line-height: 1.45; }
+  .intro-steps strong { color: var(--ink); }
+  .intro-note { font-size: 12.5px; color: var(--ink-3); line-height: 1.5; margin: 0 0 18px; }
+  .intro-btn {
+    padding: 9px 20px; border-radius: 999px;
+    background: var(--warm); border: 1px solid var(--warm); color: #fff;
+    font-family: var(--sans); font-size: 13.5px; font-weight: 700;
+  }
+  .intro-btn:hover { background: var(--warm-ink); border-color: var(--warm-ink); }
+  .intro-btn:focus-visible { outline: 2px solid var(--warm-ink); outline-offset: 2px; }
 
   /* === Main layout === */
   main {
     max-width: 1600px; margin: 0 auto;
     padding: 18px 28px 36px;
-    min-height: calc(100vh - 142px);
+    min-height: calc(100vh - var(--header-h));
     display: flex; flex-direction: column;
   }
   main > * { flex: 1 1 auto; min-height: 0; }
@@ -236,7 +348,7 @@
   /* === Tree (graph) view === */
   .tree-layout {
     display: block;
-    height: calc(100vh - 170px);
+    height: calc(100vh - var(--header-h) - 28px);
     min-height: 560px;
   }
   .tree-layout > .panel {
@@ -366,7 +478,36 @@
   }
 
   .toolbar-spacer { flex: 1; }
-  .zoom-readout { font-size: 11px; color: var(--ink-3); width: 38px; text-align: right; font-variant-numeric: tabular-nums; }
+  .zoom-readout {
+    font-size: 11px; color: var(--ink-3); min-width: 44px; text-align: center;
+    font-variant-numeric: tabular-nums;
+    background: none; border: 1px solid transparent; border-radius: 7px; padding: 5px 6px;
+    transition: background .12s, border-color .12s, color .12s;
+  }
+  .zoom-readout:hover { background: var(--paper-2); border-color: var(--line); color: var(--ink); }
+
+  .tree-view-caption {
+    font-family: var(--serif); font-style: italic; font-size: 13px;
+    color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    max-width: 240px;
+  }
+
+  /* Tree legend popover */
+  .tree-legend-wrap { position: relative; display: inline-flex; }
+  .tree-legend {
+    position: absolute; top: calc(100% + 8px); left: 0; z-index: 25;
+    width: 256px; padding: 12px 14px;
+    background: var(--paper); border: 1px solid var(--line);
+    border-radius: 12px; box-shadow: var(--shadow-lg);
+    font-size: 12px; color: var(--ink-2);
+  }
+  .tlg-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+  .tlg-glyph { color: var(--ink-3); margin-left: auto; font-size: 13px; }
+  .tlg-sw { width: 18px; height: 14px; border-radius: 4px; border: 1px solid var(--ink-4); flex: 0 0 auto; }
+  .tlg-line { flex: 0 0 auto; }
+  .tlg-band { width: 18px; height: 14px; border-radius: 4px; background: oklch(0.95 0.022 70); border: 1px solid var(--line-2); flex: 0 0 auto; }
+  .tlg-sep { height: 1px; background: var(--line-2); margin: 7px 0; }
+  .tlg-hint { margin-top: 8px; font-size: 11px; font-style: italic; color: var(--ink-3); line-height: 1.4; }
 
   .tree-stage {
     position: relative;
@@ -387,6 +528,23 @@
   }
   .tree-canvas svg { display: block; }
   .tree-canvas svg text { user-select: none; }
+  /* Pinned generation rail (scrolls only vertically with the canvas) */
+  .tree-gen-rail {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 32px;
+    overflow: hidden; pointer-events: none; z-index: 4;
+  }
+  .tgr-inner { position: absolute; top: 0; left: 0; right: 0; will-change: transform; }
+  .tgr-label {
+    position: absolute; left: 5px; transform: translateY(-50%);
+    font-family: var(--sans); font-size: 11px; font-weight: 700;
+    color: oklch(0.50 0.05 60);
+    background: oklch(0.985 0.008 80 / 0.85);
+    padding: 1px 5px; border-radius: 5px;
+    font-variant-numeric: tabular-nums;
+  }
+  @supports not (color: oklch(0 0 0)) {
+    .tgr-label { color: #7a6f55; background: rgba(253,252,248,0.85); }
+  }
   .tree-minimap {
     position: absolute;
     right: 14px;
@@ -621,8 +779,12 @@
     stroke: var(--line);
     stroke-dasharray: 3 3;
   }
-  .ag-node.f rect { fill: oklch(0.97 0.018 25); stroke: oklch(0.78 0.06 25); }
-  .ag-node.m rect { fill: oklch(0.96 0.018 240); stroke: oklch(0.74 0.05 240); }
+  .ag-node.f rect { fill: oklch(0.965 0.03 22); stroke: oklch(0.70 0.13 22); }
+  .ag-node.m rect { fill: oklch(0.955 0.03 245); stroke: oklch(0.66 0.11 245); }
+  .ag-glyph { font-family: var(--sans); font-size: 9px; fill: var(--ink-3); pointer-events: none; }
+  .ag-node.f .ag-glyph { fill: oklch(0.55 0.13 22); }
+  .ag-node.m .ag-glyph { fill: oklch(0.52 0.11 245); }
+  .ag-node.self { cursor: default; }
   .ag-node.self rect { stroke: oklch(0.55 0.13 60); stroke-width: 2;
                        fill: oklch(0.94 0.05 80); }
   .ag-name {
@@ -647,8 +809,11 @@
     font-size: 12.5px; color: var(--warm-ink); background: var(--warm-soft);
     padding: 10px 12px; border-radius: 8px;
     border-left: 2px solid var(--warm);
-    font-style: italic; line-height: 1.45;
+    font-style: italic; line-height: 1.5;
+    max-width: 62ch;
   }
+  /* Comfortable measure + leading for long-form prose in the wide sheet */
+  .pc-section p { line-height: 1.6; max-width: 62ch; }
 
   .chip {
     display: inline-flex; align-items: baseline; gap: 8px;
@@ -662,6 +827,9 @@
   }
   .chip:hover { background: var(--paper); border-color: var(--ink-4); }
   .chip:active { transform: translateY(1px); }
+  .chip .chip-glyph { font-size: 12px; color: var(--ink-3); line-height: 1; align-self: center; }
+  .chip.f .chip-glyph { color: oklch(0.55 0.13 22); }
+  .chip.m .chip-glyph { color: oklch(0.52 0.11 245); }
   .chip .chip-name { font-family: var(--serif); font-size: 15px; color: var(--ink); line-height: 1.1; }
   .chip .chip-span { font-size: 10.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
   .chip.f { background: oklch(0.97 0.018 25); border-color: oklch(0.88 0.04 25); }
@@ -718,13 +886,13 @@
   .browse-grid {
     display: grid; grid-template-columns: 280px 1fr; gap: 20px;
     align-items: start;
-    min-height: calc(100vh - 178px);
+    min-height: calc(100vh - var(--header-h) - 36px);
   }
   .browse-grid > div:last-child { align-self: stretch; }
   .filter-panel {
     padding: 18px 20px;
-    position: sticky; top: 142px;
-    max-height: calc(100vh - 158px);
+    position: sticky; top: var(--header-h);
+    max-height: calc(100vh - var(--header-h) - 16px);
     overflow: auto;
   }
   .filter-panel h3 {
@@ -742,7 +910,7 @@
   .filter-pill:hover { border-color: var(--ink-4); }
   .filter-pill.on {
     background: var(--warm-soft); border-color: var(--warm); color: var(--warm-ink);
-    text-shadow: 0 0 0.45px currentColor, 0.3px 0 0 currentColor;
+    font-weight: 700;
   }
   .filter-stat {
     display: flex; justify-content: space-between; align-items: baseline;
@@ -781,7 +949,7 @@
   .person-card-mini .pcm-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .person-card-mini .pcm-text { flex: 1; min-width: 0; }
   .person-card-mini .pcm-name { font-family: var(--serif); font-size: 18px; line-height: 1.15; color: var(--ink); }
-  .person-card-mini .pcm-name .maiden { font-style: italic; color: var(--ink-3); font-weight: 400; font-size: 14px; }
+  .person-card-mini .pcm-name .maiden { font-style: italic; color: var(--ink-2); font-weight: 400; font-size: 14px; }
   .person-card-mini .pcm-meta {
     display: flex; align-items: center; gap: 8px; margin-top: 6px;
     font-size: 11.5px; color: var(--ink-3); font-variant-numeric: tabular-nums;
@@ -963,11 +1131,11 @@
   }
   .lb-nav:hover, .lb-close:hover { background: var(--paper); border-color: var(--warm); color: var(--warm-ink); }
   .lb-nav:active, .lb-close:active { transform: scale(0.96); }
-  .lb-nav.prev { left: 16px; top: 50%; transform: translateY(-50%); }
-  .lb-nav.next { right: 16px; top: 50%; transform: translateY(-50%); }
+  .lb-nav.prev { left: max(16px, env(safe-area-inset-left)); top: 50%; transform: translateY(-50%); }
+  .lb-nav.next { right: max(16px, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); }
   .lb-nav.prev:active { transform: translateY(-50%) scale(0.96); }
   .lb-nav.next:active { transform: translateY(-50%) scale(0.96); }
-  .lb-close { top: 16px; right: 16px; }
+  .lb-close { top: max(16px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); }
   .lb-counter {
     position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
     font-size: 11.5px; letter-spacing: 0.14em; text-transform: uppercase;
@@ -1422,8 +1590,63 @@
     .sheet.wide { width: 100%; }
   }
 
+  /* === Phone layout === */
+  @media (max-width: 760px) {
+    .app-header__inner {
+      grid-template-columns: 1fr;
+      gap: 12px;
+      padding: 14px 16px 0;
+      align-items: stretch;
+    }
+    .brand h1 { font-size: 26px; }
+    .header-search { min-width: 0; width: 100%; }
+    .tabs {
+      padding: 14px 16px 0; gap: 2px;
+      overflow-x: auto; flex-wrap: nowrap;
+      scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab { flex: 0 0 auto; white-space: nowrap; padding: 9px 12px 11px; }
+    main { padding: 14px 16px 28px; }
+    .panel-pad { padding: 16px 16px; }
+    .panel-head { padding: 14px 16px; }
+
+    /* Timeline: drop the deep fixed gutter, stack left-aligned */
+    .timeline { padding: 12px 16px 16px; }
+    .tl-spine::before { display: none; }
+    .tl-event { grid-template-columns: 1fr; gap: 2px; padding: 10px 0; }
+    .tl-event .tl-year { text-align: left; padding: 0 0 2px; font-size: 18px; }
+    .tl-medal { display: none; }
+    .tl-decade { padding-left: 0; margin: 20px 0 6px; font-size: 26px; }
+    .tl-decade::before { display: none; }
+    .tl-era-head { padding: 18px 16px 6px; margin: 0 -16px; }
+    .tl-era-head .era-bar { display: none; }
+    .tl-era-marker { padding: 10px 16px; margin-left: -16px; }
+
+    /* Sheet: respect notch insets */
+    .sheet-head { padding-top: max(12px, env(safe-area-inset-top)); }
+    .sheet-body { padding-bottom: env(safe-area-inset-bottom); }
+  }
+
+  @media (max-width: 520px) {
+    .gallery-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+    .person-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+    .gal-toolbar { padding: 10px 12px; gap: 10px 12px; }
+    .lightbox { padding: 16px; }
+    .tab .count { display: none; }
+  }
+
   /* === Calendar (zakładka „cal") === */
   .cal-root { display: flex; flex-direction: column; gap: 12px; }
+  .cal-legend {
+    display: flex; gap: 18px; align-items: center;
+    padding: 0 4px; margin-top: -4px;
+    font-size: 11.5px; color: var(--ink-3);
+  }
+  .cal-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+  .cal-legend-mark { font-size: 13px; }
+  .cal-legend-mark.birth { color: var(--cal-kind-birth-ink); }
+  .cal-legend-mark.death { color: var(--cal-kind-death-ink); }
   .cal-toolbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-bottom: 4px; }
   .cal-month-block { display: flex; flex-direction: column; gap: 3px; }
   .cal-month-title {
@@ -1525,7 +1748,7 @@
     position: relative;
     background: var(--paper);
     border: 2px solid var(--line);
-    border-radius: 8px;
+    border-radius: 12px;
     overflow: hidden;
     cursor: pointer;
     transition: transform 0.15s ease, box-shadow 0.15s ease;
@@ -1551,7 +1774,7 @@
     width: 100%; height: 100%;
     object-fit: cover;
     display: block;
-    filter: saturate(0.92);
+    filter: saturate(0.96);
   }
   .smix-init {
     display: grid; place-items: center;
@@ -1563,15 +1786,28 @@
   }
   .smix-kind-mark {
     position: absolute;
-    top: 10px; right: 10px;
+    top: 8px; right: 8px;
     z-index: 2;
-    font-size: 14px;
+    width: 22px; height: 22px;
+    display: grid; place-items: center;
+    border-radius: 999px;
+    background: oklch(0.18 0.02 60 / 0.45);
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+    font-size: 13px; line-height: 1;
     text-shadow: 0 1px 2px oklch(0.18 0.02 60 / 0.6);
   }
   .smix.birth .smix-kind-mark { color: oklch(0.95 0.04 75); }
   .smix.death .smix-kind-mark { color: oklch(0.92 0.005 70); }
-  .smix.no-photo.birth .smix-kind-mark { color: var(--cal-kind-birth-ink); text-shadow: none; }
-  .smix.no-photo.death .smix-kind-mark { color: var(--cal-kind-death-ink); text-shadow: none; }
+  /* No-photo: dark glyph on light paper init — drop the disc */
+  .smix.no-photo .smix-kind-mark {
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    text-shadow: none;
+  }
+  .smix.no-photo.birth .smix-kind-mark { color: var(--cal-kind-birth-ink); }
+  .smix.no-photo.death .smix-kind-mark { color: var(--cal-kind-death-ink); }
   .smix-strip {
     padding: 8px 10px;
     background: var(--paper-2);
@@ -1624,6 +1860,9 @@
     color: var(--ink-3);
     font-variant-numeric: tabular-nums;
     line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   /* Tier = outer card border colour (filatelistyczna ramka) */
   .smix.t100 {
@@ -1751,6 +1990,7 @@
   <div id="loading" role="status" aria-live="polite">
     <div class="l-title">Drzewo rodzinne</div>
     <div class="l-sub">Otwieram album rodziny Stalka…</div>
+    <div class="l-bar" aria-hidden="true"></div>
   </div>
   <div id="root"></div>
 
@@ -1765,7 +2005,7 @@
     /* App glue lives in app.jsx - parsed by Babel */
   </script>
   <script type="text/babel" data-presets="react" id="app-script">/* ========== Drzewo rodzinne STALKA - aplikacja ========== */
-const { useState, useMemo, useEffect, useRef } = React;
+const { useState, useMemo, useEffect, useRef, useLayoutEffect } = React;
 
 const DATA = JSON.parse(document.getElementById("family-data").textContent);
 const { individuals, families, meta } = DATA;
@@ -1986,14 +2226,14 @@ const onActivate = (cb) => (e) => {
    z CSS w sposób, który dałoby się serializować do `fill=...` atrybutu. */
 const GENDER_PALETTE = {
   F: {
-    mini:       "oklch(0.82 0.05 25)",
-    card:       { fill: "oklch(0.97 0.018 25)", stroke: "oklch(0.78 0.06 25)",  text: "oklch(0.36 0.08 25)" },
+    mini:       "oklch(0.78 0.11 22)",
+    card:       { fill: "oklch(0.965 0.03 22)", stroke: "oklch(0.70 0.13 22)",  text: "oklch(0.36 0.08 25)" },
     ribbon:     { fill: "oklch(0.86 0.07 25)",  stroke: "oklch(0.55 0.12 25)" },
     ribbonText: "oklch(0.30 0.10 25)",
   },
   M: {
-    mini:       "oklch(0.82 0.05 240)",
-    card:       { fill: "oklch(0.96 0.018 240)", stroke: "oklch(0.74 0.05 240)", text: "oklch(0.32 0.07 240)" },
+    mini:       "oklch(0.74 0.11 245)",
+    card:       { fill: "oklch(0.955 0.03 245)", stroke: "oklch(0.66 0.11 245)", text: "oklch(0.32 0.07 240)" },
     ribbon:     { fill: "oklch(0.84 0.06 240)",  stroke: "oklch(0.50 0.10 240)" },
     ribbonText: "oklch(0.28 0.10 240)",
   },
@@ -2341,6 +2581,7 @@ const PersonChip = ({ id, onSelect, selected }) => {
   const cls = genderClass(p);
   return (
     <button className={`chip ${cls} ${selected ? "selected" : ""}`} onClick={() => onSelect(id)}>
+      {p.gender && <span className="chip-glyph" aria-hidden="true">{p.gender === "F" ? "♀" : "♂"}</span>}
       <span className="chip-name">{displayName(p)}</span>
       {lifespan(p) && <span className="chip-span">{lifespan(p)}</span>}
     </button>
@@ -2546,8 +2787,9 @@ const AncestorGraph = ({ id, onSelect }) => {
     return (
       <g className={`ag-node ${cls} ${isSelf ? "self" : ""}`} key={pid + (isSelf?"-self":"")}
          onClick={() => !isSelf && onSelect(pid)}>
-        <title>{displayName(p)}{life ? ` (${life})` : ""}</title>
+        <title>{displayName(p)}{life ? ` (${life})` : ""}{p.gender === "F" ? " · kobieta" : p.gender === "M" ? " · mężczyzna" : ""}</title>
         <rect x={leftX} y={topY} width={w} height={NH} rx={5}/>
+        {p.gender && <text className="ag-glyph" x={leftX + w - 4} y={topY + 11} textAnchor="end">{p.gender === "F" ? "♀" : "♂"}</text>}
         <text className="ag-name" x={cx} y={topY + 15} textAnchor="middle">{`${fn} ${ln}`.trim()}</text>
         <text className="ag-life" x={cx} y={topY + 28} textAnchor="middle">{life}</text>
       </g>
@@ -2604,7 +2846,7 @@ const AncestorGraph = ({ id, onSelect }) => {
 };
 
 /* ---------- Person detail ---------- */
-const PersonDetail = ({ id, onSelect, onPhotoOpen }) => {
+const PersonDetail = ({ id, onSelect, onPhotoOpen, onShowInTree }) => {
   if (!id) return null;
   const p = individuals[id];
   if (!p) return null;
@@ -2662,6 +2904,13 @@ const PersonDetail = ({ id, onSelect, onPhotoOpen }) => {
             </div>
           );
         })()}
+        {onShowInTree && (
+          <div className="pc-actions">
+            <button className="pc-action" onClick={() => onShowInTree(id)} title="Pokaż tę osobę w drzewie">
+              <IconTree size={13}/> Pokaż w drzewie
+            </button>
+          </div>
+        )}
       </div>
 
       {isBirthday && (
@@ -3564,7 +3813,45 @@ const TreeMinimap = ({ layout, canvasRef, zoom, pad }) => {
   );
 };
 
-const TreeSVG = ({ rootId, onSelect, selectedId, zoom, rounded }) => {
+/* Legenda drzewa — zwięzły, zwijany dymek tłumaczący słownik wizualny
+   (kolor płci, linie małżeństwa/związku, kropka łączenia, złota ramka założycieli). */
+const TreeLegend = () => {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDoc = (e) => { if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false); };
+    const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", onDoc);
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("mousedown", onDoc); document.removeEventListener("keydown", onKey); };
+  }, [open]);
+  return (
+    <span className="tree-legend-wrap" ref={wrapRef}>
+      <button className={`toolbar-btn ${open ? "on" : ""}`} onClick={() => setOpen(o => !o)}
+              aria-expanded={open} aria-label="Legenda drzewa" title="Legenda">
+        <Ic size={13} d={<><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/></>}/> Legenda
+      </button>
+      {open && (
+        <div className="tree-legend" role="dialog" aria-label="Legenda drzewa">
+          <div className="tlg-row"><span className="tlg-sw" style={{background:"oklch(0.955 0.03 245)", borderColor:"oklch(0.66 0.11 245)"}}/>Mężczyzna <span className="tlg-glyph">♂</span></div>
+          <div className="tlg-row"><span className="tlg-sw" style={{background:"oklch(0.965 0.03 22)", borderColor:"oklch(0.70 0.13 22)"}}/>Kobieta <span className="tlg-glyph">♀</span></div>
+          <div className="tlg-row"><span className="tlg-sw" style={{background:"oklch(0.96 0.012 70)", borderColor:"oklch(0.78 0.012 70)"}}/>Płeć nieznana</div>
+          <div className="tlg-sep"/>
+          <div className="tlg-row"><svg className="tlg-line" width="34" height="10"><line x1="1" y1="5" x2="33" y2="5" stroke="oklch(0.62 0.08 30)" strokeWidth="1.6" strokeDasharray="4 3" strokeLinecap="round"/></svg>Małżeństwo</div>
+          <div className="tlg-row"><svg className="tlg-line" width="34" height="10"><line x1="1" y1="5" x2="33" y2="5" stroke="oklch(0.62 0.08 30)" strokeWidth="1.6" strokeDasharray="1.2 3.4" strokeLinecap="round"/></svg>Związek nieformalny</div>
+          <div className="tlg-row"><svg className="tlg-line" width="34" height="14"><line x1="17" y1="1" x2="17" y2="13" stroke="oklch(0.66 0.03 60)" strokeWidth="1.4"/><circle cx="17" cy="2.5" r="2.4" fill="oklch(0.66 0.03 60)"/></svg>Dzieci z tego związku</div>
+          <div className="tlg-sep"/>
+          <div className="tlg-row"><span className="tlg-sw" style={{background:"oklch(0.93 0.07 85)", borderColor:"oklch(0.72 0.13 85)", borderWidth:"2px"}}/>Założyciele rodu</div>
+          <div className="tlg-row"><span className="tlg-band"/>Pasy = kolejne pokolenia (G1, G2…)</div>
+          <div className="tlg-hint">Najedź lub zaznacz osobę, aby podświetlić jej linię do przodków.</div>
+        </div>
+      )}
+    </span>
+  );
+};
+
+const TreeSVG = ({ rootId, onSelect, selectedId, zoom, setZoom, rounded, treeApi }) => {
   // Śledzimy szerokość okna - przy zmianie aktualizujemy CARD_SCALE
   // i przeliczamy layout, żeby karty fizycznie zmniejszały się/zwiększały
   // wraz z viewportem (a nie tylko skalowane przez zoom).
@@ -3584,6 +3871,7 @@ const TreeSVG = ({ rootId, onSelect, selectedId, zoom, rounded }) => {
   }, [rootId, viewportW]);
   const [hoverId, setHoverId] = useState(null);
   const canvasRef = useRef(null);
+  const railInnerRef = useRef(null);
   const pad = 30;
   const w = layout.width + pad*2;
   const h = layout.height + pad*2;
@@ -3598,7 +3886,96 @@ const TreeSVG = ({ rootId, onSelect, selectedId, zoom, rounded }) => {
     const rootCenter = (pad + rootNode.x + rootNode.w / 2) * zoom;
     canvas.scrollLeft = Math.max(0, rootCenter - canvas.clientWidth / 2);
     canvas.scrollTop = 0;
-  }, [rootId, zoom, layout]);
+  }, [rootId, layout]);
+
+  // Zoom skierowany na kursor/uszczypnięcie: po zmianie zoomu korygujemy scroll,
+  // żeby punkt pod wskaźnikiem został w miejscu (useLayoutEffect — przed paintem).
+  const pendingAnchor = useRef(null);
+  useLayoutEffect(() => {
+    const canvas = canvasRef.current;
+    const a = pendingAnchor.current;
+    if (!canvas || !a || !a.oldZoom) return;
+    pendingAnchor.current = null;
+    const rect = canvas.getBoundingClientRect();
+    const ox = a.clientX - rect.left, oy = a.clientY - rect.top;
+    const ratio = zoom / a.oldZoom;
+    canvas.scrollLeft = (canvas.scrollLeft + ox) * ratio - ox;
+    canvas.scrollTop = (canvas.scrollTop + oy) * ratio - oy;
+  }, [zoom]);
+
+  // Natywne (nie-pasywne) listenery: wheel z Ctrl/Cmd = zoom; uszczypnięcie dwoma palcami = zoom.
+  const setZoomRef = useRef(setZoom);
+  setZoomRef.current = setZoom;
+  const zoomRef = useRef(zoom);
+  zoomRef.current = zoom;
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const clampZ = (z) => Math.min(2.5, Math.max(0.4, +z.toFixed(3)));
+    const onWheel = (e) => {
+      if (!(e.ctrlKey || e.metaKey)) return; // zwykłe przewijanie zostaw bez zmian
+      e.preventDefault();
+      const old = zoomRef.current;
+      const next = clampZ(old * (e.deltaY < 0 ? 1.12 : 0.89));
+      if (next === old) return;
+      pendingAnchor.current = { clientX: e.clientX, clientY: e.clientY, oldZoom: old };
+      setZoomRef.current(next);
+    };
+    let pinchBase = null;
+    const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const mid = (t) => ({ x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2 });
+    const onTouchStart = (e) => { if (e.touches.length === 2) pinchBase = { d: dist(e.touches), z: zoomRef.current }; };
+    const onTouchMove = (e) => {
+      if (e.touches.length !== 2 || !pinchBase) return;
+      e.preventDefault();
+      const next = clampZ(pinchBase.z * (dist(e.touches) / pinchBase.d));
+      const m = mid(e.touches);
+      pendingAnchor.current = { clientX: m.x, clientY: m.y, oldZoom: zoomRef.current };
+      setZoomRef.current(next);
+    };
+    const onTouchEnd = (e) => { if (e.touches.length < 2) pinchBase = null; };
+    canvas.addEventListener("wheel", onWheel, { passive: false });
+    canvas.addEventListener("touchstart", onTouchStart, { passive: true });
+    canvas.addEventListener("touchmove", onTouchMove, { passive: false });
+    canvas.addEventListener("touchend", onTouchEnd, { passive: true });
+    return () => {
+      canvas.removeEventListener("wheel", onWheel);
+      canvas.removeEventListener("touchstart", onTouchStart);
+      canvas.removeEventListener("touchmove", onTouchMove);
+      canvas.removeEventListener("touchend", onTouchEnd);
+    };
+  }, []);
+
+  // „Dopasuj" / reset — udostępniane do paska narzędzi w App przez treeApi (ref).
+  useEffect(() => {
+    if (!treeApi) return;
+    treeApi.current = {
+      fit: () => {
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const z = Math.min(2.5, Math.max(0.4, +Math.min(canvas.clientWidth / w, canvas.clientHeight / h).toFixed(3)));
+        pendingAnchor.current = null;
+        setZoomRef.current(z);
+        requestAnimationFrame(() => {
+          const rootNode = layout.nodes[0];
+          if (rootNode) canvas.scrollLeft = Math.max(0, (pad + rootNode.x + rootNode.w / 2) * z - canvas.clientWidth / 2);
+          canvas.scrollTop = 0;
+        });
+      },
+      reset: () => { pendingAnchor.current = null; setZoomRef.current(1); },
+    };
+  }, [treeApi, w, h, layout]);
+
+  // Przypięte etykiety pokoleń: lewy pasek przewija się tylko pionowo razem z kanwą,
+  // więc „G1, G2…" pozostają widoczne podczas poziomego panoramowania.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const onScroll = () => { if (railInnerRef.current) railInnerRef.current.style.transform = `translateY(${-canvas.scrollTop}px)`; };
+    canvas.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    return () => canvas.removeEventListener("scroll", onScroll);
+  }, [layout, zoom]);
 
   // Mapa id → node, do śledzenia ścieżki do roota.
   const nodeById = useMemo(() => {
@@ -3632,9 +4009,10 @@ const TreeSVG = ({ rootId, onSelect, selectedId, zoom, rounded }) => {
   // mają node.soloParentId wskazujący jedynego znanego rodzica - ścieżka kończy się na tym rodzicu
   // i nie przeskakuje przez spouseOf do partnera, który nie jest rodzicem biologicznym.
   const pathSet = useMemo(() => {
-    if (!hoverId) return null;
+    const anchor = hoverId || selectedId;
+    if (!anchor) return null;
     const ids = new Set();
-    let cur = hoverId;
+    let cur = anchor;
     let stopAfter = false;
     let guard = 0;
     while (cur && !ids.has(cur) && guard++ < 200) {
@@ -3656,7 +4034,7 @@ const TreeSVG = ({ rootId, onSelect, selectedId, zoom, rounded }) => {
       cur = node.parentId || null;
     }
     return ids;
-  }, [hoverId, nodeById]);
+  }, [hoverId, selectedId, nodeById]);
 
   const colorFor = (p, isSel) => {
     if (isSel) return { fill: "oklch(0.94 0.05 80)", stroke: "oklch(0.55 0.13 60)", text: "oklch(0.32 0.10 40)" };
@@ -3741,7 +4119,7 @@ const TreeSVG = ({ rootId, onSelect, selectedId, zoom, rounded }) => {
               <rect key={`band-${idx}`}
                 x={-pad} y={top}
                 width={w} height={bottom - top}
-                fill="oklch(0.96 0.018 70)" opacity="0.38"
+                fill="oklch(0.95 0.022 70)" opacity="0.6"
                 pointerEvents="none"/>
             );
           })}
@@ -3770,13 +4148,16 @@ const TreeSVG = ({ rootId, onSelect, selectedId, zoom, rounded }) => {
             const b = Math.max(f.left.y + f.left.h, f.right.y + f.right.h) + padY;
             const onPath = pathSet && pathSet.has(f.a) && pathSet.has(f.b);
             const informal = INFORMAL_FAMILIES.has(f.familyId);
-            const baseFill = informal ? "oklch(0.94 0.022 70)" : "oklch(0.93 0.038 60)";
-            const opacity = dim ? (onPath ? 0.78 : 0.32) : 0.55;
+            const isFounderCouple = meta.rootAncestors.includes(f.a) && meta.rootAncestors.includes(f.b);
+            const baseFill = isFounderCouple ? "oklch(0.93 0.07 85)" : (informal ? "oklch(0.94 0.022 70)" : "oklch(0.93 0.038 60)");
+            const opacity = dim ? (onPath ? 0.78 : 0.32) : (isFounderCouple ? 0.7 : 0.55);
             return (
               <rect key={`couple-frame-${idx}`}
                 x={x} y={y} width={r - x} height={b - y}
                 rx={14} ry={14}
                 fill={baseFill}
+                stroke={isFounderCouple ? "oklch(0.72 0.13 85)" : "none"}
+                strokeWidth={isFounderCouple ? 1.2 : 0}
                 opacity={opacity}
                 pointerEvents="none"
                 style={{transition:"opacity .18s"}}/>
@@ -3886,10 +4267,13 @@ const TreeSVG = ({ rootId, onSelect, selectedId, zoom, rounded }) => {
             const totalTextH = nameBlockH + (n.dates ? DATES_LH + 4 : 0);
             const startY = (boxH - totalTextH) / 2 + NAME_LH * 0.78;
             const opacity = dim && !onPath ? 0.5 : 1;
-            const strokeColor = onPath ? "oklch(0.55 0.13 50)" : c.stroke;
-            const strokeW = isSel ? 2.2 : (onPath ? 1.8 : 1.4);
+            const isFounder = meta.rootAncestors.includes(n.id);
+            const strokeColor = isSel ? c.stroke : (onPath ? "oklch(0.55 0.13 50)" : (isFounder ? "oklch(0.62 0.13 80)" : c.stroke));
+            const strokeW = isSel ? 2.2 : (isFounder ? 2.4 : (onPath ? 1.8 : 1.4));
             const clipId = photoSrc ? `portrait-clip-${n.id}` : null;
             const ringW = Math.max(1, +(1.2 * CARD_SCALE).toFixed(2));
+            const sexLabel = p?.gender === "F" ? ", kobieta" : p?.gender === "M" ? ", mężczyzna" : "";
+            const sexGlyph = p?.gender === "F" ? "♀" : p?.gender === "M" ? "♂" : "";
             return (
               <g key={`${n.id}-${i}`} transform={`translate(${n.x},${n.y})`}
                  className={`node-card ${isSel?"selected":""} ${onPath?"on-path":""}`}
@@ -3901,11 +4285,21 @@ const TreeSVG = ({ rootId, onSelect, selectedId, zoom, rounded }) => {
                  onBlur={()=>setHoverId(null)}
                  tabIndex={0}
                  role="button"
-                 aria-label={displayName(p)}
+                 aria-label={displayName(p) + sexLabel + (isFounder ? ", założyciel rodu" : "")}
                  onKeyDown={onActivate(() => onSelect(n.id))}
                  style={{opacity, transition:"opacity .18s", outline:"none"}}>
                 <rect width={boxW} height={boxH} rx={9} ry={9} fill={c.fill} stroke={strokeColor} strokeWidth={strokeW}
                       style={{transition:"stroke .18s, stroke-width .18s"}}/>
+                {isFounder && (
+                  <rect x={1.6} y={1.6} width={boxW-3.2} height={boxH-3.2} rx={7.5} ry={7.5}
+                        fill="none" stroke="oklch(0.78 0.14 85)" strokeWidth={0.9} opacity={0.9} pointerEvents="none"/>
+                )}
+                {sexGlyph && (
+                  <text x={boxW - 5} y={Math.max(11, 11 * CARD_SCALE)} textAnchor="end"
+                        fontFamily='"Nunito Sans", sans-serif'
+                        fontSize={+(9.5 * CARD_SCALE).toFixed(2)} fill={c.stroke}
+                        opacity="0.7" pointerEvents="none">{sexGlyph}</text>
+                )}
                 {photoSrc && (
                   <g>
                     <clipPath id={clipId}>
@@ -3925,15 +4319,23 @@ const TreeSVG = ({ rootId, onSelect, selectedId, zoom, rounded }) => {
                            clipPath={`url(#${clipId})`}/>
                   </g>
                 )}
-                {lines.map((ln, j) => (
-                  <text key={j} x={textCenterX} y={startY + j*NAME_LH} textAnchor="middle"
-                        fontFamily='"Lora", Georgia, serif' fontSize={NAME_FONT} fontWeight="600" fill={c.text}>
-                    {ln}
-                  </text>
-                ))}
+                {lines.map((ln, j) => {
+                  // Przy portrecie miejsca na tekst jest mniej — jeśli pojedyncza linia
+                  // i tak wystaje, delikatnie ją ściskamy (textLength), zamiast pozwolić
+                  // jej wyjść poza kartę. Pełne nazwisko pozostaje widoczne.
+                  const innerW = textRight - textLeft;
+                  const over = photoSrc && measureText(ln) > innerW;
+                  return (
+                    <text key={j} x={textCenterX} y={startY + j*NAME_LH} textAnchor="middle"
+                          fontFamily='"Lora", Georgia, serif' fontSize={NAME_FONT} fontWeight="600" fill={c.text}
+                          {...(over ? { textLength: innerW, lengthAdjust: "spacingAndGlyphs" } : {})}>
+                      {ln}
+                    </text>
+                  );
+                })}
                 {n.dates && (
                   <text x={textCenterX} y={startY + nameBlockH + 6} textAnchor="middle"
-                        fontFamily='"Nunito Sans", sans-serif' fontSize={+(10.5 * CARD_SCALE).toFixed(2)} fill={c.text} opacity="0.72"
+                        fontFamily='"Nunito Sans", sans-serif' fontSize={+(10.5 * CARD_SCALE).toFixed(2)} fill={c.text} opacity="0.82"
                         style={{fontVariantNumeric:"tabular-nums"}}>
                     {n.dates}
                   </text>
@@ -3941,8 +4343,26 @@ const TreeSVG = ({ rootId, onSelect, selectedId, zoom, rounded }) => {
               </g>
             );
           })}
+          {layout.nodes.length === 1 && (
+            <text x={layout.nodes[0].x + layout.nodes[0].w / 2}
+                  y={layout.nodes[0].y + layout.nodes[0].h + 24}
+                  textAnchor="middle"
+                  fontFamily='"Nunito Sans", sans-serif' fontSize="12" fontStyle="italic"
+                  fill="oklch(0.55 0.014 50)">
+              Ta osoba nie ma potomków w drzewie.
+            </text>
+          )}
         </g>
       </svg>
+      </div>
+      <div className="tree-gen-rail" aria-hidden="true">
+        <div className="tgr-inner" ref={railInnerRef}>
+          {rowList.map((r, idx) => (
+            <span key={idx} className="tgr-label" style={{top: (pad + r.y + r.h/2) * zoom}}>
+              G{r.gen != null ? r.gen : (r.depth + 1)}
+            </span>
+          ))}
+        </div>
       </div>
       <TreeMinimap layout={layout} canvasRef={canvasRef} zoom={zoom} pad={pad}/>
     </div>
@@ -4179,7 +4599,7 @@ const DensityChart = ({ density, max, minYear, maxYear, eras }) => {
           <g key={`${er.name}-${er.from}`}>
             <rect x={x1} y="0" width={Math.max(0, x2-x1)} height={H}
                   fill={i % 2 ? "oklch(0.97 0.02 60)" : "oklch(0.96 0.012 80)"}/>
-            <text x={x1+6} y="11" fontSize="8.5" letterSpacing="1.6" fill="oklch(0.55 0.012 60)" fontFamily="Inter, sans-serif">
+            <text x={x1+6} y="11" fontSize="8.5" letterSpacing="1.6" fill="oklch(0.55 0.012 60)" fontFamily='"Nunito Sans", sans-serif'>
               {er.name.toUpperCase()}
             </text>
           </g>
@@ -4249,7 +4669,7 @@ const LifeRibbons = ({ people, minYear, maxYear, eras, onSelect }) => {
                     stroke="oklch(0.55 0.012 60)" strokeWidth="0.8"/>
               <text x={xFor(y)} y={PAD_T - 10} textAnchor="middle"
                     fontSize={major ? "11" : "10"}
-                    fontFamily="Inter, sans-serif"
+                    fontFamily='"Nunito Sans", sans-serif'
                     fontWeight={major ? "600" : "400"}
                     fill={major ? "oklch(0.32 0.02 50)" : "oklch(0.50 0.012 60)"}
                     style={{fontVariantNumeric: "tabular-nums"}}>
@@ -4260,7 +4680,7 @@ const LifeRibbons = ({ people, minYear, maxYear, eras, onSelect }) => {
                     stroke="oklch(0.55 0.012 60)" strokeWidth="0.8"/>
               <text x={xFor(y)} y={H - 4} textAnchor="middle"
                     fontSize={major ? "11" : "10"}
-                    fontFamily="Inter, sans-serif"
+                    fontFamily='"Nunito Sans", sans-serif'
                     fontWeight={major ? "600" : "400"}
                     fill={major ? "oklch(0.32 0.02 50)" : "oklch(0.50 0.012 60)"}
                     style={{fontVariantNumeric: "tabular-nums"}}>
@@ -4302,7 +4722,7 @@ const LifeRibbons = ({ people, minYear, maxYear, eras, onSelect }) => {
               {/* Wiek na wstążce, jeśli się mieści */}
               {ribbonW > 38 && (
                 <text x={x1 + ribbonW/2} y={y + 16} textAnchor="middle"
-                      fontSize="10" fontFamily="Inter, sans-serif" fontWeight="600"
+                      fontSize="10" fontFamily='"Nunito Sans", sans-serif' fontWeight="600"
                       fill={genderPalette(p.gender)?.ribbonText || NEUTRAL_PALETTE.ribbonText}>
                   {ageYears} {alive ? "lat (żyje)" : ""}
                 </text>
@@ -4311,7 +4731,7 @@ const LifeRibbons = ({ people, minYear, maxYear, eras, onSelect }) => {
               <text x={x2 + 8} y={y + 16} className="tl-ribbon-name" fill="oklch(0.30 0.02 50)">
                 {p.firstName} {p.lastName}
                 {ribbonW <= 38 && (
-                  <tspan fill="oklch(0.50 0.012 60)" fontFamily="Inter, sans-serif" fontSize="10" style={{fontVariantNumeric: "tabular-nums"}}>
+                  <tspan fill="oklch(0.50 0.012 60)" fontFamily='"Nunito Sans", sans-serif' fontSize="10" style={{fontVariantNumeric: "tabular-nums"}}>
                     {"  "}· {birth}{alive ? "-" : `–${death}`}
                   </tspan>
                 )}
@@ -4682,6 +5102,10 @@ const Calendar = ({ onSelect }) => {
         onNextYear={goNextYear}
         onToday={goToday}
       />
+      <div className="cal-legend" aria-hidden="true">
+        <span><span className="cal-legend-mark birth">★</span> urodziny</span>
+        <span><span className="cal-legend-mark death">†</span> śmierć</span>
+      </div>
       <MonthSection
         events={monthEvents}
         heroEvent={heroEvent}
@@ -4803,7 +5227,7 @@ const EventCard = ({ event, isHero, isToday, onSelect }) => {
           : <span className="smix-init">{initial}</span>
         }
         <span className="smix-kind-mark" aria-hidden="true">
-          {kind === "birth" ? "★" : "✦"}
+          {kind === "birth" ? "★" : "†"}
         </span>
         {isHero && tier && (
           <span className="smix-seal" aria-hidden="true">{yearsAgo}</span>
@@ -4866,7 +5290,7 @@ const YearOnlySection = ({ events, viewYear, onSelect }) => {
                 <strong>{name}</strong>
                 <span className="yo-ds">{dsText}</span>
               </div>
-              {tier && <span className={`cal-anniv-badge cal-anniv-tier-${tier}`}>{yearsAgo}</span>}
+              {tier && <span className={`cal-anniv-badge cal-anniv-tier-${tier}`}>{yearsAgo} {plurYears(yearsAgo)}</span>}
             </div>
           );
         })}
@@ -5067,11 +5491,40 @@ const Gallery = ({ onSelect }) => {
   );
 };
 
+/* Zarządzanie focusem dla lightboxa: po otwarciu przenosimy fokus na przycisk
+   zamknięcia, pułapkujemy Tab w obrębie podglądu, a po zamknięciu przywracamy
+   fokus do elementu, który go otworzył (kafelka galerii / zdjęcia w karcie). */
+function useLightboxFocus(ref) {
+  useEffect(() => {
+    const prev = document.activeElement;
+    const root = ref.current;
+    requestAnimationFrame(() => {
+      (root?.querySelector(".lb-close") || root)?.focus();
+    });
+    const onKey = (e) => {
+      if (e.key !== "Tab" || !root) return;
+      const f = root.querySelectorAll('button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])');
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+    root?.addEventListener("keydown", onKey);
+    return () => {
+      root?.removeEventListener("keydown", onKey);
+      if (prev && typeof prev.focus === "function" && document.contains(prev)) prev.focus();
+    };
+  }, []);
+}
+
 /* Uproszczony lightbox dla zdjęć z Karty osoby - bez nawigacji i bez przejścia
    do galerii. Otwiera się nad sliderem (z-index lightboxa > z-index sheet),
    więc karta osoby pozostaje otwarta pod spodem. */
-const PortraitLightbox = ({ src, alt, title, sub, onClose }) => (
-  <div className="lightbox" onClick={onClose} role="dialog" aria-modal="true" aria-label="Podgląd zdjęcia">
+const PortraitLightbox = ({ src, alt, title, sub, onClose }) => {
+  const ref = useRef(null);
+  useLightboxFocus(ref);
+  return (
+  <div className="lightbox" ref={ref} onClick={onClose} role="dialog" aria-modal="true" aria-label="Podgląd zdjęcia">
     <div className="lb-stage" onClick={(e) => e.stopPropagation()}>
       <img src={src} alt={alt}/>
       {(title || sub) && (
@@ -5085,10 +5538,14 @@ const PortraitLightbox = ({ src, alt, title, sub, onClose }) => (
       <IconX size={16}/>
     </button>
   </div>
-);
+  );
+};
 
-const Lightbox = ({ item, index, total, onClose, onPrev, onNext, onOpenPerson }) => (
-  <div className="lightbox" onClick={onClose} role="dialog" aria-modal="true" aria-label="Podgląd zdjęcia">
+const Lightbox = ({ item, index, total, onClose, onPrev, onNext, onOpenPerson }) => {
+  const ref = useRef(null);
+  useLightboxFocus(ref);
+  return (
+  <div className="lightbox" ref={ref} onClick={onClose} role="dialog" aria-modal="true" aria-label="Podgląd zdjęcia">
     <div className="lb-stage" onClick={(e) => e.stopPropagation()}>
       <img src={item.full || item.src} alt={item.alt}/>
       <div className="lb-caption">
@@ -5122,7 +5579,8 @@ const Lightbox = ({ item, index, total, onClose, onPrev, onNext, onOpenPerson })
     </button>
     <div className="lb-counter">{index + 1} / {total}</div>
   </div>
-);
+  );
+};
 
 /* ====================================================================
    STATS
@@ -5142,7 +5600,7 @@ const BarChart = ({ data, valueKey, labelKey, color = "var(--warm)", height = 22
   const ticks = 4;
   const baseY = padT + innerH;
   return (
-    <svg viewBox={`0 0 ${W} ${height}`} width="100%" height={height} preserveAspectRatio="xMidYMid meet" style={{overflow:"visible", fontFamily:"Inter, sans-serif"}}>
+    <svg viewBox={`0 0 ${W} ${height}`} width="100%" height={height} preserveAspectRatio="xMidYMid meet" style={{overflow:"visible", fontFamily:"var(--sans)"}}>
       {Array.from({length: ticks+1}).map((_,i) => {
         const y = padT + innerH * (1 - i/ticks);
         return (
@@ -5533,12 +5991,59 @@ const Stats = ({ onSelect }) => {
    APP
    ==================================================================== */
 
+// --- URL hash routing (deep links + Wstecz przeglądarki) ---
+const TAB_SLUGS = { tree: "drzewo", browse: "osoby", gallery: "galeria", cal: "kalendarz", tl: "os-czasu", stats: "statystyki" };
+const SLUG_TABS = Object.fromEntries(Object.entries(TAB_SLUGS).map(([k, v]) => [v, k]));
+
+function buildHash(tab, selectedId, rootId) {
+  const parts = [TAB_SLUGS[tab] || "drzewo"];
+  if (tab === TAB.tree && rootId && rootId !== meta.rootAncestors[0]) parts.push("korzen", rootId);
+  if (selectedId) parts.push("osoba", selectedId);
+  return "#/" + parts.join("/");
+}
+function parseHash(hash) {
+  const out = { tab: null, selectedId: null, rootId: null };
+  const segs = (hash || "").replace(/^#\/?/, "").split("/").filter(Boolean);
+  if (!segs.length) return out;
+  if (SLUG_TABS[segs[0]]) out.tab = SLUG_TABS[segs[0]];
+  for (let i = 1; i < segs.length; i++) {
+    if (segs[i] === "korzen" && segs[i + 1]) out.rootId = segs[++i];
+    else if (segs[i] === "osoba" && segs[i + 1]) out.selectedId = segs[++i];
+  }
+  return out;
+}
+function hashInit() {
+  const p = parseHash(typeof window !== "undefined" ? window.location.hash : "");
+  return {
+    tab: p.tab && TAB[p.tab] ? p.tab : TAB.tree,
+    selectedId: p.selectedId && individuals[p.selectedId] ? p.selectedId : null,
+    rootId: p.rootId && individuals[p.rootId] ? p.rootId : meta.rootAncestors[0],
+  };
+}
+
 function App() {
-  const [tab, setTab] = useState(TAB.tree);
-  const [selectedId, setSelectedId] = useState(null);
-  const [history, setHistory] = useState([]);
+  const _init = hashInit();
+  const [tab, setTab] = useState(_init.tab);
+  const [selectedId, setSelectedId] = useState(_init.selectedId);
+  const [history, setHistory] = useState(_init.selectedId ? [_init.selectedId] : []);
   const [query, setQuery] = useState("");
   const [sheetWide, setSheetWide] = useState(false);
+  // Krótkie wprowadzenie przy pierwszej wizycie (pomijane, gdy wchodzimy z linku do osoby).
+  const [showIntro, setShowIntro] = useState(() => {
+    if (_init.selectedId) return false;
+    try { return !localStorage.getItem("drzewo-intro-seen"); } catch (e) { return false; }
+  });
+  const dismissIntro = () => {
+    setShowIntro(false);
+    try { localStorage.setItem("drzewo-intro-seen", "1"); } catch (e) {}
+  };
+  // Subtelny sygnał na zakładce Kalendarz, gdy w bieżącym miesiącu wypada rocznica.
+  const calCueThisMonth = useMemo(() => {
+    try {
+      const m = new Date().getMonth() + 1;
+      return buildCalendarEvents().some(e => e.month === m);
+    } catch (e) { return false; }
+  }, []);
   // Powiększone zdjęcie otwierane z Karty osoby (portret lub zdjęcie ślubne).
   // Trzymane w App, nie w PersonDetail, żeby Esc mógł zamknąć najpierw
   // lightbox, a nie cały slider z kartą.
@@ -5551,8 +6056,10 @@ function App() {
   }, []);
 
   // Tree controls
-  const [rootId, setRootId] = useState(meta.rootAncestors[0]);
+  const [rootId, setRootId] = useState(_init.rootId);
   const [zoom, setZoom] = useState(1);
+  const [rounded, setRounded] = useState(true);
+  const treeApiRef = useRef(null);
 
   // Timeline
   const [tlFilter, setTlFilter] = useState("all");
@@ -5575,6 +6082,55 @@ function App() {
     setHistory([]);
     setSheetWide(false);
   };
+  // „Pokaż w drzewie" — przełącz na zakładkę Drzewo, zachowując zaznaczenie
+  // (TreeSVG sam wyśrodkuje zaznaczoną osobę). Jeśli osoby nie ma w bieżącym
+  // widoku korzenia, wróć do widoku „Cały ród".
+  const showInTree = (id) => {
+    const target = id || selectedId;
+    if (!target) return;
+    goTo(target);
+    setTab(TAB.tree);
+  };
+
+  // Synchronizacja stanu z hashem URL — linki da się udostępniać i przeżywają odświeżenie.
+  const firstWriteRef = useRef(true);
+  const skipWriteRef = useRef(false);
+  useEffect(() => {
+    if (firstWriteRef.current) { firstWriteRef.current = false; return; }
+    if (skipWriteRef.current) { skipWriteRef.current = false; return; }
+    const h = buildHash(tab, selectedId, rootId);
+    if (h !== window.location.hash) window.history.pushState(null, "", h);
+  }, [tab, selectedId, rootId]);
+
+  useEffect(() => {
+    const onPop = () => {
+      const p = parseHash(window.location.hash);
+      skipWriteRef.current = true;
+      setTab(p.tab && TAB[p.tab] ? p.tab : TAB.tree);
+      setRootId(p.rootId && individuals[p.rootId] ? p.rootId : meta.rootAncestors[0]);
+      if (p.selectedId && individuals[p.selectedId]) {
+        setSelectedId(p.selectedId);
+        setHistory(hst => hst[hst.length - 1] === p.selectedId ? hst : [...hst, p.selectedId].slice(-50));
+      } else {
+        setSelectedId(null); setHistory([]); setSheetWide(false);
+      }
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  // Zmierz wysokość przyklejonego nagłówka i utrzymuj token --header-h w zgodzie,
+  // żeby wysokości drzewa/listy i sticky-filtr nie polegały na sztywnych liczbach.
+  useEffect(() => {
+    const el = document.querySelector(".app-header");
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const apply = () => document.documentElement.style.setProperty("--header-h", el.offsetHeight + "px");
+    apply();
+    const ro = new ResizeObserver(apply);
+    ro.observe(el);
+    window.addEventListener("resize", apply);
+    return () => { ro.disconnect(); window.removeEventListener("resize", apply); };
+  }, []);
 
   // Esc closes the sheet — ale jeśli otwarty jest lightbox z portretem,
   // najpierw zamykamy lightbox (slider pozostaje otwarty).
@@ -5640,13 +6196,32 @@ function App() {
     { id: TAB.tree,    label: "Drzewo",     icon: IconTree },
     { id: TAB.browse,  label: "Osoby",      icon: IconUsers, count: INDIVIDUAL_COUNT },
     { id: TAB.gallery, label: "Galeria",    icon: IconCamera, count: galleryCount },
-    { id: TAB.cal,     label: "Kalendarz",  icon: IconCalendar },
+    { id: TAB.cal,     label: "Kalendarz",  icon: IconCalendar, cue: calCueThisMonth },
     { id: TAB.tl,      label: "Oś czasu",   icon: IconClock },
     { id: TAB.stats,   label: "Statystyki", icon: IconChart },
   ];
 
   return (
     <>
+      <a className="skip-link" href="#main-content">Przejdź do treści</a>
+      {showIntro && (
+        <div className="intro-overlay" onClick={dismissIntro} role="dialog" aria-modal="true" aria-labelledby="intro-title">
+          <div className="intro-card" onClick={(e)=>e.stopPropagation()}>
+            <div className="intro-eyebrow">Witaj w albumie</div>
+            <h2 id="intro-title" className="intro-title">Drzewo rodu <span className="accent">Stalka</span></h2>
+            <ol className="intro-steps">
+              <li><strong>Znajdź osobę</strong> przez wyszukiwarkę u góry.</li>
+              <li><strong>Kliknij kogoś</strong> w drzewie, aby otworzyć jego kartę.</li>
+              <li><strong>Przeglądaj rocznice</strong> miesiąc po miesiącu w „Kalendarzu".</li>
+            </ol>
+            <p className="intro-note">
+              Nazwisko zapisujemy jako <em>Stalka</em> i <em>Stalko</em> — to ślad dawnego błędu urzędniczego, zachowany zgodnie ze źródłem.
+              W drzewie „Cały ród" pokazuje wszystkich, a „Linia" zawęża widok do jednej gałęzi.
+            </p>
+            <button className="intro-btn" onClick={dismissIntro}>Zaczynamy</button>
+          </div>
+        </div>
+      )}
       <header className="app-header">
         <div className="app-header__inner">
           <div className="brand">
@@ -5661,33 +6236,46 @@ function App() {
           </div>
           <SearchBox value={query} setValue={setQuery} onPick={goTo}/>
         </div>
-        <nav className="tabs">
+        <nav className="tabs" role="tablist" aria-label="Sekcje albumu">
           {tabs.map(t => {
             const Icon = t.icon;
+            const active = tab === t.id;
             return (
-              <button key={t.id} className={`tab ${tab===t.id?"active":""}`} onClick={()=>setTab(t.id)}>
+              <button key={t.id} role="tab" aria-selected={active} aria-current={active ? "page" : undefined}
+                      className={`tab ${active?"active":""}`} onClick={()=>setTab(t.id)}>
                 <Icon size={13}/>{t.label}
                 {t.count != null && <span className="count">{t.count}</span>}
+                {t.cue && <span className="tab-cue" title="W tym miesiącu wypadają rocznice" aria-label="W tym miesiącu wypadają rocznice"/>}
               </button>
             );
           })}
         </nav>
       </header>
 
-      <main>
+      <main id="main-content" tabIndex={-1}>
         {tab === TAB.tree && (
           <div className="tree-layout">
             <div className="panel" style={{overflow:"hidden", position:"relative"}}>
               <div className="tree-toolbar">
                 <RootPicker options={rootOptions} value={rootId} onChange={setRootId}/>
+                <span className="tree-view-caption" title="Bieżący widok drzewa">
+                  {rootOptions.find(o => o.id === rootId)?.label || "Cały ród"}
+                </span>
+                <TreeLegend/>
                 <div className="toolbar-spacer"/>
+                <button className={`toolbar-btn ${rounded ? "on" : ""}`} onClick={()=>setRounded(r=>!r)}
+                        aria-pressed={rounded} title="Zaokrąglone narożniki linii"
+                        aria-label="Przełącz zaokrąglenie linii drzewa">
+                  {rounded ? "Łuki" : "Kąty"}
+                </button>
                 <div className="toolbar-group">
                   <button className="toolbar-btn" onClick={()=>setZoom(z=>Math.max(0.4, +(z-0.1).toFixed(2)))} title="Pomniejsz" aria-label="Pomniejsz drzewo"><IconZoomOut size={13}/></button>
                   <button className="toolbar-btn" onClick={()=>setZoom(z=>Math.min(2.5, +(z+0.1).toFixed(2)))} title="Powiększ" aria-label="Powiększ drzewo"><IconZoomIn size={13}/></button>
                 </div>
-                <div className="zoom-readout">{Math.round(zoom*100)}%</div>
+                <button className="toolbar-btn" onClick={()=>treeApiRef.current?.fit()} title="Dopasuj do ekranu" aria-label="Dopasuj drzewo do ekranu">Dopasuj</button>
+                <button className="zoom-readout" onClick={()=>treeApiRef.current?.reset()} title="Przywróć 100%" aria-label="Przywróć powiększenie do 100%">{Math.round(zoom*100)}%</button>
               </div>
-              <TreeSVG rootId={rootId} onSelect={goTo} selectedId={selectedId} zoom={zoom} rounded={true}/>
+              <TreeSVG rootId={rootId} onSelect={goTo} selectedId={selectedId} zoom={zoom} setZoom={setZoom} treeApi={treeApiRef} rounded={rounded}/>
               {!selectedId && (
                 <div className="tree-hint">
                   <span className="dot"/>
@@ -5726,7 +6314,17 @@ function App() {
       />
       <aside className={`sheet ${selectedId ? "open" : ""} ${sheetWide ? "wide" : ""}`}
              ref={sheetRef}
+             role="dialog" aria-modal="true" aria-label="Karta osoby"
              aria-hidden={!selectedId}
+             onKeyDown={(e) => {
+               if (e.key !== "Tab" || !selectedId) return;
+               const f = sheetRef.current?.querySelectorAll(
+                 'button:not([disabled]), a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+               if (!f || !f.length) return;
+               const first = f[0], last = f[f.length - 1];
+               if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+               else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+             }}
              {...(!selectedId ? { inert: "" } : {})}>
         <div className="sheet-head">
           {history.length > 1 ? (
@@ -5751,7 +6349,7 @@ function App() {
         </div>
         <div className="sheet-body">
           {selectedId && (
-            <PersonDetail id={selectedId} onSelect={goTo} onPhotoOpen={setPortraitLb}/>
+            <PersonDetail id={selectedId} onSelect={goTo} onPhotoOpen={setPortraitLb} onShowInTree={showInTree}/>
           )}
         </div>
       </aside>
@@ -5789,12 +6387,7 @@ class ErrorBoundary extends React.Component {
           <div style={{fontSize: 16, color: "var(--ink-2)", maxWidth: 480}}>
             Coś poszło nie tak przy otwieraniu albumu. Spróbuj odświeżyć stronę - większość problemów minie po przeładowaniu.
           </div>
-          <button onClick={() => location.reload()} style={{
-            marginTop: 8, padding: "10px 18px",
-            border: "1px solid var(--line)", borderRadius: 999,
-            background: "var(--paper-2)", color: "var(--ink)",
-            fontFamily: "var(--sans)", fontSize: 13, cursor: "pointer",
-          }}>Odśwież stronę</button>
+          <button className="err-btn" onClick={() => location.reload()}>Odśwież stronę</button>
           <details style={{marginTop: 18, fontSize: 11, color: "var(--ink-3)", maxWidth: 600}}>
             <summary style={{cursor: "pointer"}}>Szczegóły techniczne</summary>
             <pre style={{textAlign: "left", whiteSpace: "pre-wrap", marginTop: 8}}>
