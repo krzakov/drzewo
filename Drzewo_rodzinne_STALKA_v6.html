@@ -1744,30 +1744,36 @@
     color: var(--ink-3);
     background: linear-gradient(135deg, var(--paper-3), var(--paper-4));
   }
-  .smix-kind-mark {
+  .smix-num {
     position: absolute;
     top: 8px; right: 8px;
     z-index: 2;
-    width: 22px; height: 22px;
+    min-width: 22px; height: 22px;
+    padding: 0 7px;
     display: grid; place-items: center;
     border-radius: 999px;
-    background: oklch(0.18 0.02 60 / 0.45);
+    background: oklch(0.18 0.02 60 / 0.5);
     -webkit-backdrop-filter: blur(2px);
     backdrop-filter: blur(2px);
-    font-size: 13px; line-height: 1;
+    font-family: var(--serif);
+    font-weight: 700;
+    font-size: 12.5px; line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: oklch(0.97 0.01 75);
     text-shadow: 0 1px 2px oklch(0.18 0.02 60 / 0.6);
   }
-  .smix.birth .smix-kind-mark { color: oklch(0.95 0.04 75); }
-  .smix.death .smix-kind-mark { color: oklch(0.92 0.005 70); }
-  /* No-photo: dark glyph on light paper init — drop the disc */
-  .smix.no-photo .smix-kind-mark {
+  /* Birth vs death — subtle tint on the numeral */
+  .smix.birth .smix-num { color: oklch(0.95 0.06 75); }
+  .smix.death .smix-num { color: oklch(0.93 0.005 70); }
+  /* No-photo: dark numeral on light paper init — drop the disc */
+  .smix.no-photo .smix-num {
     background: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     text-shadow: none;
   }
-  .smix.no-photo.birth .smix-kind-mark { color: var(--cal-kind-birth-ink); }
-  .smix.no-photo.death .smix-kind-mark { color: var(--cal-kind-death-ink); }
+  .smix.no-photo.birth .smix-num { color: var(--cal-kind-birth-ink); }
+  .smix.no-photo.death .smix-num { color: var(--cal-kind-death-ink); }
   .smix-strip {
     padding: 8px 10px;
     background: var(--paper-2);
@@ -1854,37 +1860,103 @@
     border-color: var(--cal-tier-100-edge);
     box-shadow: 0 0 0 1px var(--cal-tier-100), var(--shadow-sm);
   }
-  .smix-seal {
-    position: absolute;
-    bottom: 6px; right: 6px;
-    z-index: 3;
-    min-width: 34px; height: 34px;
-    padding: 0 6px;
-    border-radius: 999px;
+  /* Hero — number badge upgraded to a wax-seal pieczęć (same top-right slot) */
+  .smix.hero .smix-num {
+    min-width: 30px; height: 30px;
+    padding: 0 8px;
     background: radial-gradient(circle at 35% 30%,
                 oklch(0.55 0.16 30) 0%,
                 oklch(0.40 0.18 28) 70%,
                 oklch(0.30 0.15 30) 100%);
     color: oklch(0.95 0.04 70);
-    display: grid; place-items: center;
-    font-family: var(--serif);
     font-style: italic;
-    font-weight: 700;
-    font-size: 11px;
+    font-size: 13px;
     letter-spacing: 0.02em;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    text-shadow: none;
     box-shadow: 0 1px 3px oklch(0.18 0.02 60 / 0.4),
                 inset 0 1px 1px oklch(1 0 0 / 0.15);
-    transform: rotate(-8deg);
+    transform: rotate(-6deg);
   }
-  /* Today — pomarańczowa obwódka + prefiks „Dziś · " w opisie */
+  /* Today — terakotowa obwódka + pulsująca poświata (świeczka) + prefiks „Dziś · " */
   .smix.today {
     outline: 2px solid var(--warm);
     outline-offset: -3px;
+    z-index: 1;
+    animation: cal-today-glow 2.6s ease-in-out infinite;
+  }
+  @keyframes cal-today-glow {
+    0%, 100% {
+      box-shadow: 0 0 0 1px var(--warm),
+                  0 0 5px 0 oklch(0.58 0.13 45 / 0.30),
+                  var(--shadow-sm);
+    }
+    50% {
+      box-shadow: 0 0 0 1px var(--warm),
+                  0 0 17px 4px oklch(0.58 0.13 45 / 0.55),
+                  var(--shadow-sm);
+    }
+  }
+  /* Today + photo: delikatne tętno na pieczęci/numerze */
+  .smix.today .smix-num {
+    animation: cal-today-num 2.6s ease-in-out infinite;
+  }
+  @keyframes cal-today-num {
+    0%, 100% { transform: scale(1); }
+    50%      { transform: scale(1.12); }
+  }
+  .smix.today.hero .smix-num {
+    animation: cal-today-num-hero 2.6s ease-in-out infinite;
+  }
+  @keyframes cal-today-num-hero {
+    0%, 100% { transform: rotate(-6deg) scale(1); }
+    50%      { transform: rotate(-6deg) scale(1.1); }
   }
   .smix.today .smix-desc::before {
     content: "Dziś · ";
     font-weight: 700;
     color: var(--warm-2);
+  }
+  /* Duża plakietka „DZIŚ" — dół, na środku zdjęcia */
+  .smix-dzis {
+    position: absolute;
+    left: 50%; bottom: 8px;
+    transform: translateX(-50%);
+    z-index: 4;
+    padding: 4px 18px;
+    border-radius: 999px;
+    background: linear-gradient(135deg,
+                oklch(0.62 0.14 47) 0%,
+                oklch(0.50 0.15 42) 100%);
+    color: oklch(0.98 0.02 80);
+    font-family: var(--serif);
+    font-weight: 700;
+    font-style: italic;
+    font-size: 16px;
+    line-height: 1;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px oklch(0.30 0.10 40 / 0.45),
+                inset 0 1px 1px oklch(1 0 0 / 0.25),
+                0 0 0 1px oklch(0.40 0.14 42 / 0.6);
+    animation: cal-dzis-pulse 2.6s ease-in-out infinite;
+  }
+  @keyframes cal-dzis-pulse {
+    0%, 100% { transform: translateX(-50%) scale(1);    box-shadow: 0 2px 6px oklch(0.30 0.10 40 / 0.45), inset 0 1px 1px oklch(1 0 0 / 0.25), 0 0 0 1px oklch(0.40 0.14 42 / 0.6); }
+    50%      { transform: translateX(-50%) scale(1.07); box-shadow: 0 3px 11px oklch(0.30 0.10 40 / 0.55), inset 0 1px 1px oklch(1 0 0 / 0.3), 0 0 0 1px oklch(0.40 0.14 42 / 0.7); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .smix.today,
+    .smix.today .smix-num,
+    .smix.today.hero .smix-num,
+    .smix-dzis { animation: none; }
+    .smix.today {
+      box-shadow: 0 0 0 1px var(--warm),
+                  0 0 11px 2px oklch(0.58 0.13 45 / 0.45),
+                  var(--shadow-sm);
+    }
   }
 
   /* Pozostałe rocznice — tylko rok: kompaktowe kafelki w siatce auto-fill */
@@ -4973,12 +5045,18 @@ const Calendar = ({ onSelect }) => {
       .filter(e => e.precision === "day" && e.month === viewMonth)
       .map(e => ({ ...e, yearsAgo: viewYear - e.year }))
       .sort((a, b) => {
+        // Dzisiejsze rocznice zawsze na samej górze
+        if (isAtToday) {
+          const aToday = a.day === todayDay;
+          const bToday = b.day === todayDay;
+          if (aToday !== bToday) return aToday ? -1 : 1;
+        }
         if (a.day !== b.day) return a.day - b.day;
         // Tie-breaker: birth przed death, potem rok ASC
         if (a.kind !== b.kind) return a.kind === "birth" ? -1 : 1;
         return a.year - b.year;
       });
-  }, [allEvents, viewMonth, viewYear]);
+  }, [allEvents, viewMonth, viewYear, isAtToday, todayDay]);
 
   const yearOnlyEvents = useMemo(() => {
     return allEvents
@@ -5135,12 +5213,8 @@ const EventCard = ({ event, isHero, isToday, onSelect }) => {
           ? <img src={photoSrc} alt="" loading="lazy"/>
           : <span className="smix-init">{initial}</span>
         }
-        <span className="smix-kind-mark" aria-hidden="true">
-          {kind === "birth" ? "★" : "†"}
-        </span>
-        {isHero && tier && (
-          <span className="smix-seal" aria-hidden="true">{yearsAgo}</span>
-        )}
+        <span className="smix-num" aria-hidden="true">{yearsAgo}</span>
+        {isToday && <span className="smix-dzis">Dziś</span>}
       </div>
       <div className="smix-strip">
         <div className="smix-strip-big">
