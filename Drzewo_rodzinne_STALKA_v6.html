@@ -5374,7 +5374,7 @@ const Gallery = ({ onSelect }) => {
               </div>
               <div className="gal-cap">
                 <div className="gal-title">{item.title}</div>
-                <div className="gal-sub">{item.subtitle}</div>
+                {item.kind !== "wedding" && <div className="gal-sub">{item.subtitle}</div>}
               </div>
             </button>
           ))}
