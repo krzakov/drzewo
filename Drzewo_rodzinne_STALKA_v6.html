@@ -1748,32 +1748,64 @@
     position: absolute;
     top: 8px; right: 8px;
     z-index: 2;
-    min-width: 22px; height: 22px;
-    padding: 0 7px;
-    display: grid; place-items: center;
+    display: inline-flex; align-items: stretch;
     border-radius: 999px;
-    background: oklch(0.18 0.02 60 / 0.5);
-    -webkit-backdrop-filter: blur(2px);
-    backdrop-filter: blur(2px);
+    overflow: hidden;
+    background: linear-gradient(150deg,
+                oklch(0.27 0.018 58 / 0.82) 0%,
+                oklch(0.16 0.018 52 / 0.86) 100%);
+    -webkit-backdrop-filter: blur(3px) saturate(1.1);
+    backdrop-filter: blur(3px) saturate(1.1);
+    box-shadow: 0 1px 4px oklch(0.18 0.02 60 / 0.45),
+                inset 0 0 0 1px oklch(1 0 0 / 0.14),
+                inset 0 1px 1px oklch(1 0 0 / 0.18);
     font-family: var(--serif);
-    font-weight: 700;
-    font-size: 12.5px; line-height: 1;
-    font-variant-numeric: tabular-nums;
     color: oklch(0.97 0.01 75);
-    text-shadow: 0 1px 2px oklch(0.18 0.02 60 / 0.6);
+    text-shadow: 0 1px 2px oklch(0.18 0.02 60 / 0.55);
   }
-  /* Birth vs death — subtle tint on the numeral */
-  .smix.birth .smix-num { color: oklch(0.95 0.06 75); }
-  .smix.death .smix-num { color: oklch(0.93 0.005 70); }
-  /* No-photo: dark numeral on light paper init — drop the disc */
+  .smix-num-n {
+    display: flex; align-items: center;
+    padding: 3px 7px 3px 10px;
+    font-weight: 700;
+    font-size: 14px; line-height: 1;
+    letter-spacing: 0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+  .smix-num-label {
+    display: flex; align-items: center;
+    padding: 0 9px 0 8px;
+    border-left: 1px solid oklch(1 0 0 / 0.22);
+    background: oklch(1 0 0 / 0.08);
+    font-size: 8.5px;
+    font-weight: 700;
+    font-variant-numeric: normal;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+  }
+  /* Birth vs death — warm gold vs cool sepia accent */
+  .smix.birth .smix-num-n { color: oklch(0.92 0.085 82); }
+  .smix.birth .smix-num-label {
+    border-left-color: oklch(0.85 0.11 82 / 0.35);
+    background: oklch(0.8 0.1 82 / 0.16);
+    color: oklch(0.94 0.06 82);
+  }
+  .smix.death .smix-num-n { color: oklch(0.95 0.006 70); }
+  .smix.death .smix-num-label { color: oklch(0.92 0.006 70); }
+  /* No-photo: paper-tinted pill with dark ink — sits on the light initial */
   .smix.no-photo .smix-num {
-    background: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+    background: oklch(0.99 0.008 80 / 0.78);
+    box-shadow: 0 1px 3px oklch(0.18 0.02 60 / 0.2),
+                inset 0 0 0 1px oklch(0.5 0.02 60 / 0.18);
     text-shadow: none;
   }
-  .smix.no-photo.birth .smix-num { color: var(--cal-kind-birth-ink); }
-  .smix.no-photo.death .smix-num { color: var(--cal-kind-death-ink); }
+  .smix.no-photo .smix-num-label {
+    border-left-color: oklch(0.4 0.02 60 / 0.22);
+    background: oklch(0.5 0.02 60 / 0.08);
+  }
+  .smix.no-photo.birth .smix-num-n,
+  .smix.no-photo.birth .smix-num-label { color: var(--cal-kind-birth-ink); }
+  .smix.no-photo.death .smix-num-n,
+  .smix.no-photo.death .smix-num-label { color: var(--cal-kind-death-ink); }
   .smix-strip {
     padding: 8px 10px;
     background: var(--paper-2);
@@ -1862,22 +1894,26 @@
   }
   /* Hero — number badge upgraded to a wax-seal pieczęć (same top-right slot) */
   .smix.hero .smix-num {
-    min-width: 30px; height: 30px;
-    padding: 0 8px;
     background: radial-gradient(circle at 35% 30%,
                 oklch(0.55 0.16 30) 0%,
                 oklch(0.40 0.18 28) 70%,
                 oklch(0.30 0.15 30) 100%);
-    color: oklch(0.95 0.04 70);
     font-style: italic;
-    font-size: 13px;
-    letter-spacing: 0.02em;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     text-shadow: none;
     box-shadow: 0 1px 3px oklch(0.18 0.02 60 / 0.4),
-                inset 0 1px 1px oklch(1 0 0 / 0.15);
+                inset 0 0 0 1px oklch(1 0 0 / 0.22),
+                inset 0 1px 1px oklch(1 0 0 / 0.18);
     transform: rotate(-6deg);
+  }
+  /* Hero seal reads as one piece — neutralise the two-zone tinting */
+  .smix.hero .smix-num-n,
+  .smix.hero .smix-num-label { color: oklch(0.96 0.04 70); }
+  .smix.hero .smix-num-n { font-size: 15px; padding-right: 8px; }
+  .smix.hero .smix-num-label {
+    border-left-color: oklch(1 0 0 / 0.28);
+    background: oklch(1 0 0 / 0.1);
   }
   /* Today — terakotowa obwódka + pulsująca poświata (świeczka) + prefiks „Dziś · " */
   .smix.today {
@@ -5213,7 +5249,10 @@ const EventCard = ({ event, isHero, isToday, onSelect }) => {
           ? <img src={photoSrc} alt="" loading="lazy"/>
           : <span className="smix-init">{initial}</span>
         }
-        <span className="smix-num" aria-hidden="true">{yearsAgo}</span>
+        <span className="smix-num" aria-hidden="true">
+          <span className="smix-num-n">{yearsAgo}</span>
+          <span className="smix-num-label">{isLiving ? "urodziny" : "rocznica"}</span>
+        </span>
         {isToday && <span className="smix-dzis">Dziś</span>}
       </div>
       <div className="smix-strip">
