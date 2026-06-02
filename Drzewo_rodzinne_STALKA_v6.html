@@ -293,11 +293,38 @@
   .intro-card {
     background: var(--paper); border: 1px solid var(--line);
     border-radius: 16px; box-shadow: var(--shadow-lg);
-    max-width: 460px; width: 100%; padding: 26px 28px;
+    max-width: 800px; width: 100%; padding: 26px 28px;
+    max-height: calc(100vh - 48px); overflow-y: auto;
   }
   .intro-eyebrow { font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-3); font-weight: 700; }
   .intro-title { font-size: 28px; margin: 6px 0 14px; }
   .intro-title .accent { font-style: italic; color: var(--warm-ink); font-weight: 500; }
+  .intro-lead { font-size: 14px; color: var(--ink-2); line-height: 1.5; margin: 0 0 14px; }
+  .intro-lead strong { color: var(--ink); }
+  .intro-asks { margin: 0 0 16px; padding-left: 20px; display: flex; flex-direction: column; gap: 7px; font-size: 14px; color: var(--ink-2); line-height: 1.45; }
+  .intro-asks strong { color: var(--ink); }
+  .intro-gaps {
+    border-left: 3px solid var(--warm); border-radius: 6px;
+    padding: 4px 0 4px 14px; margin: 0 0 16px;
+  }
+  .intro-gaps-title { font-weight: 700; color: var(--ink); font-size: 13.5px; margin-bottom: 4px; }
+  .intro-gaps-sub { font-size: 12px; color: var(--ink-3); line-height: 1.45; margin-bottom: 10px; }
+  .intro-gaps-rank { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; }
+  .intro-gaps-rank li { display: flex; align-items: baseline; gap: 8px; font-size: 13px; color: var(--ink-2); line-height: 1.35; }
+  .intro-gaps-rank strong { color: var(--ink); font-weight: 600; }
+  .intro-gaps-n {
+    margin-left: auto; flex: none; min-width: 26px; text-align: center;
+    font-size: 12px; font-weight: 700; color: var(--warm-ink);
+    background: var(--paper-2, oklch(0.97 0.01 80)); border: 1px solid var(--line);
+    border-radius: 999px; padding: 1px 8px; font-variant-numeric: tabular-nums;
+  }
+  .intro-contact {
+    background: var(--paper-2, oklch(0.97 0.01 80)); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px; margin: 0 0 16px;
+    font-size: 13.5px; color: var(--ink-2); line-height: 1.6;
+  }
+  .intro-contact-title { font-weight: 700; color: var(--ink); margin-bottom: 6px; }
+  .intro-contact-row strong { color: var(--warm-ink); font-variant-numeric: tabular-nums; }
   .intro-steps { margin: 0 0 14px; padding-left: 20px; display: flex; flex-direction: column; gap: 7px; font-size: 14px; color: var(--ink-2); line-height: 1.45; }
   .intro-steps strong { color: var(--ink); }
   .intro-note { font-size: 12.5px; color: var(--ink-3); line-height: 1.5; margin: 0 0 18px; }
@@ -796,6 +823,10 @@
   .chip:active { transform: translateY(1px); }
   .chip .chip-name { font-family: var(--serif); font-size: 15px; color: var(--ink); line-height: 1.1; }
   .chip .chip-span { font-size: 10.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .chip.f { background: oklch(0.97 0.018 25); border-color: oklch(0.88 0.04 25); }
+  .chip.f .chip-name { color: oklch(0.38 0.08 25); }
+  .chip.m { background: oklch(0.96 0.018 240); border-color: oklch(0.86 0.03 240); }
+  .chip.m .chip-name { color: oklch(0.34 0.07 240); }
   .chip.selected { box-shadow: 0 0 0 2px var(--gold); }
 
   .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -1598,15 +1629,6 @@
 
   /* === Calendar (zakładka „cal") === */
   .cal-root { display: flex; flex-direction: column; gap: 12px; }
-  .cal-legend {
-    display: flex; gap: 18px; align-items: center;
-    padding: 0 4px; margin-top: -4px;
-    font-size: 11.5px; color: var(--ink-3);
-  }
-  .cal-legend > span { display: inline-flex; align-items: center; gap: 6px; }
-  .cal-legend-mark { font-size: 13px; }
-  .cal-legend-mark.birth { color: var(--cal-kind-birth-ink); }
-  .cal-legend-mark.death { color: var(--cal-kind-death-ink); }
   .cal-toolbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-bottom: 4px; }
   .cal-month-block { display: flex; flex-direction: column; gap: 3px; }
   .cal-month-title {
@@ -4401,7 +4423,19 @@ const buildTimeline = () => {
       if (y != null) events.push({ year: y, date: p.death.date, kind: "death", personId: p.id, text: `Zmarł${p.gender==="F"?"a":""} ${displayName(p)}` });
     }
   });
-  return events.sort((a,b) => a.year - b.year || a.date.localeCompare(b.date));
+  const monthDay = (d) => { const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(d); return m ? Number(m[1]) * 100 + Number(m[2]) : null; };
+  return events.sort((a, b) => {
+    if (a.year !== b.year) return a.year - b.year;
+    // A person's birth must always precede their own death within the same year.
+    if (a.personId === b.personId && a.kind !== b.kind) return a.kind === "birth" ? -1 : 1;
+    const ma = monthDay(a.date), mb = monthDay(b.date);
+    if (ma != null && mb != null) { if (ma !== mb) return ma - mb; }
+    else if (ma != null) return -1;   // day-precise dates sort before year-only ones within the same year
+    else if (mb != null) return 1;
+    // both year-only (or same day): births before deaths, then stable by date string
+    if (a.kind !== b.kind) return a.kind === "birth" ? -1 : 1;
+    return a.date.localeCompare(b.date);
+  });
 };
 
 /* Konteksty historyczne (Polska XX/XXI w.) - neutralne, faktograficzne adnotacje */
@@ -5125,10 +5159,6 @@ const Calendar = ({ onSelect }) => {
         onNextYear={goNextYear}
         onToday={goToday}
       />
-      <div className="cal-legend" aria-hidden="true">
-        <span><span className="cal-legend-mark birth">★</span> urodziny</span>
-        <span><span className="cal-legend-mark death">†</span> śmierć</span>
-      </div>
       <MonthSection
         events={monthEvents}
         heroEvent={heroEvent}
@@ -6218,16 +6248,45 @@ function App() {
       {showIntro && (
         <div className="intro-overlay" onClick={dismissIntro} role="dialog" aria-modal="true" aria-labelledby="intro-title">
           <div className="intro-card" onClick={(e)=>e.stopPropagation()}>
-            <div className="intro-eyebrow">Witaj w albumie</div>
+            <div className="intro-eyebrow">Pierwsza wersja • pomóżcie ją uzupełnić</div>
             <h2 id="intro-title" className="intro-title">Drzewo rodu <span className="accent">Stalka</span></h2>
-            <ol className="intro-steps">
-              <li><strong>Znajdź osobę</strong> przez wyszukiwarkę u góry.</li>
-              <li><strong>Kliknij kogoś</strong> w drzewie, aby otworzyć jego kartę.</li>
-              <li><strong>Przeglądaj rocznice</strong> miesiąc po miesiącu w „Kalendarzu".</li>
-            </ol>
+            <p className="intro-lead">
+              To <strong>pierwsza wersja</strong> aplikacji. Część dat może być błędna, mogą zdarzyć się literówki,
+              a dane wielu osób są jeszcze niepełne. Bardzo chcielibyśmy uzupełnić je wspólnie -
+              im więcej zdjęć i informacji zbierzemy, tym bogatsze stanie się nasze drzewo.
+            </p>
+            <ul className="intro-asks">
+              <li>Widzisz <strong>błąd lub literówkę</strong> albo brakuje czyichś danych? Daj znać.</li>
+              <li>Nie pasuje Ci <strong>zdjęcie</strong> (Twoje lub bliskiej osoby)? Też napisz.</li>
+              <li>Masz <strong>nowe zdjęcia lub skany</strong>? Prześlij - każde się przyda.</li>
+            </ul>
+            <div className="intro-gaps">
+              <div className="intro-gaps-title">Pary, od których „odchodzi" najwięcej braków:</div>
+              <div className="intro-gaps-sub">W nawiasie liczba osób bez zdjęcia lub danych w gałęzi danej pary - dotarcie do nich uzupełni najwięcej naraz.</div>
+              <ul className="intro-gaps-rank">
+                <li><strong>Ryszard + Teresa Stalko</strong> <span className="intro-gaps-n">23</span></li>
+                <li><strong>Czesław + Ewa Kłyś</strong> <span className="intro-gaps-n">13</span></li>
+                <li><strong>Jerzy + Jadwiga Janiccy</strong> <span className="intro-gaps-n">11</span></li>
+                <li><strong>Henryk + Irena Jastrzębscy</strong> <span className="intro-gaps-n">10</span></li>
+                <li><strong>Mirosław Wiszniewski + Bogumiła Jastrzębska</strong> <span className="intro-gaps-n">8</span></li>
+                <li><strong>Andrzej + Jadwiga Roganowscy</strong> <span className="intro-gaps-n">7</span></li>
+                <li><strong>Jarosław + Elżbieta Omelańczuk</strong> <span className="intro-gaps-n">6</span></li>
+                <li><strong>Stanisław + Teresa Kotynia</strong> <span className="intro-gaps-n">5</span></li>
+                <li><strong>Jan + Jolanta Biernaccy</strong> <span className="intro-gaps-n">5</span></li>
+                <li><strong>Henryk + Henryka Ciupa</strong> <span className="intro-gaps-n">4</span></li>
+              </ul>
+            </div>
+            <div className="intro-contact">
+              <div className="intro-contact-title">Poprawki, zdjęcia i skany prześlijcie do Krzysztofa Moska:</div>
+              <div className="intro-contact-row">WhatsApp: <strong>530 210 588</strong></div>
+              <div className="intro-contact-row">Zdjęcia i skany na e-mail: <strong>krzysztof@mosek.pl</strong></div>
+            </div>
             <p className="intro-note">
-              Nazwisko zapisujemy jako <em>Stalka</em> i <em>Stalko</em> — to ślad dawnego błędu urzędniczego, zachowany zgodnie ze źródłem.
-              W drzewie „Cały ród" pokazuje wszystkich, a „Linia" zawęża widok do jednej gałęzi.
+              Aplikację dostanie <strong>każdy chętny</strong> - niezależnie od tego, czy był na zjeździe, czy nie.
+              Zachęćcie proszę bliskich do podzielenia się zdjęciami i wspomnieniami. Po zebraniu poprawek
+              i nowych materiałów prześlemy <strong>drugą, docelową wersję</strong>.
+              <br /><br />
+              Nazwisko zapisujemy jako <em>Stalka</em> i <em>Stalko</em> - to ślad dawnego błędu urzędniczego, zachowany zgodnie ze źródłem.
             </p>
             <button className="intro-btn" onClick={dismissIntro}>Zaczynamy</button>
           </div>
