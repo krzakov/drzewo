@@ -4,40 +4,46 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A Polish-language genealogy web app for the **Stalka** family (`Drzewo rodzinne STALKA`). The active file is `Drzewo_rodzinne_STALKA_v5.html` — it holds the markup, styles, ~270 KB of family data, and the React app. A sibling folder `zdjecia/` ships portrait photos referenced by the app via relative paths (see "Portrait photos" below); the app is therefore no longer strictly single-file, but there is still no build system, no `package.json`, no tests, and no other source files.
+A Polish-language genealogy web app for the **Stalka** family (`Drzewo rodzinne STALKA`). The active file is `Drzewo_rodzinne_STALKA_v6.html` — it holds the markup, styles, ~270 KB of family data, and the React app. A sibling folder `zdjecia/` ships portrait photos referenced by the app via relative paths (see "Portrait photos" below). There is no `package.json` and no tests; the only tooling is `tools/build_dist.mjs` (optional dist build, see below).
 
 UI strings are in Polish and the codebase will stay that way; preserve Polish text when editing.
 
 ## Running and "building"
 
-There is no build step. To run, just open the file:
+No build step is required for development. To run, just open the file:
 
 ```bash
-open Drzewo_rodzinne_STALKA_v5.html
+open Drzewo_rodzinne_STALKA_v6.html
 ```
 
 If a browser blocks the in-page Babel transpile under `file://`, serve it instead:
 
 ```bash
-python3 -m http.server 8000   # then open http://localhost:8000/Drzewo_rodzinne_STALKA_v5.html
+python3 -m http.server 8000   # then open http://localhost:8000/Drzewo_rodzinne_STALKA_v6.html
 ```
 
-React 18, ReactDOM, and `@babel/standalone` are loaded from unpkg via `<script>` tags with SRI hashes (lines 1090–1092). The app itself is `<script type="text/babel" data-presets="react" id="app-script">` and is compiled in the browser on load — **don't try to "build" it; just edit and reload.**
+React 18, ReactDOM, and `@babel/standalone` are loaded from unpkg via `<script>` tags with SRI hashes (lines 2164–2166). The app itself is `<script type="text/babel" data-presets="react" id="app-script">` and is compiled in the browser on load — **edit the v6 file and reload; never edit the dist file.**
+
+### Dist build (for distribution to the family)
+
+`node tools/build_dist.mjs` transpiles the JSX once (SRI-verified `@babel/standalone`, downloaded on first run) and writes `Drzewo_rodzinne_STALKA_v6_dist.html` — same app, no in-browser Babel, several seconds faster to open on old phones. Both `tools/babel.min.js` and the dist file are gitignored; regenerate the dist after every change before sending it out.
+
+The build doubles as a **syntax check**: a JSX error fails the build with a real message instead of the app hanging on the loading splash. Run it after any nontrivial edit to the app script.
 
 ## File anatomy
 
 The file is one document, but it has distinct zones — keep this map in mind when editing:
 
-| Lines | What lives there |
+| Lines (approx.) | What lives there |
 |------:|------------------|
-| 10–1078 | `<style>` block. OKLCH color tokens with a `@supports not (color: oklch(...))` hex fallback inside `:root` for Safari < 16.4. |
-| 1080–1086 | `<body>`: `#loading` splash + `#root` mount point. |
-| 1088 | **The data island** — a single `<script id="family-data" type="application/json">` line with the entire family dataset (~270 KB, one line). Parsed at startup via `document.getElementById("family-data").textContent`. |
-| 1090–1092 | React / ReactDOM / Babel standalone CDN scripts. |
-| 1097–2866 | The React app (`id="app-script"`). |
-| 2866–2867 | `ReactDOM.createRoot(...).render(<ErrorBoundary><App/></ErrorBoundary>)` + removes the loading splash. |
+| 10–2151 | `<style>` block. OKLCH color tokens with a `@supports not (color: oklch(...))` hex fallback inside `:root` for Safari < 16.4. |
+| 2153–2160 | `<body>`: `#loading` splash + `#root` mount point. |
+| ~2162 | **The data island** — a single `<script id="family-data" type="application/json">` line with the entire family dataset (~270 KB, one line). Parsed at startup via `document.getElementById("family-data").textContent`. |
+| 2164–2166 | React / ReactDOM / Babel standalone CDN scripts. |
+| 2171–6670 | The React app (`id="app-script"`). |
+| ~6668 | `ReactDOM.createRoot(...).render(<ErrorBoundary><App/></ErrorBoundary>)`. |
 
-Because line 1088 is a single very long line, naive `grep <script` and `Read` of that region produce huge output — use targeted line ranges or `awk 'NR==N'` instead.
+Line numbers drift as the file grows — re-grep for anchors (`<style>`, `id="family-data"`, `id="app-script"`) rather than trusting this table to the line. Because the data island is a single very long line, naive `grep <script` and `Read` of that region produce huge output — use targeted line ranges or `awk 'NR==N'` instead.
 
 ## Data shape
 
@@ -55,7 +61,7 @@ families[F###]    = { id, husband: I### | null, wife: I### | null,
 
 - `meta.rootAncestors` is `["I001", "I002"]` (Jan + Anna Stalka) — generation numbers and "descendants of the root couple" are computed from these.
 - `birth.date` / `death.date` may be `"YYYY"`, `"YYYY-MM-DD"`, or absent. Always parse defensively (`yearOf`, `yearNum` helpers).
-- `INFORMAL_FAMILIES = new Set(["F080", "F087"])` — these render as "Związek" instead of "Małżeństwo". If you add an informal partnership, add the family ID here.
+- `INFORMAL_FAMILIES` (a `Set` of nine F-ids as of v6) — these render as "Związek" instead of "Małżeństwo". If you add an informal partnership, add the family ID there.
 - The surname appears as both **Stalka** and **Stalko** in the data. This is intentional (recorded in `meta.notes` as a historical clerical error — "skutek błędu urzędniczego"). Do not "normalize" it.
 
 ## Portrait and wedding photos
@@ -86,16 +92,21 @@ const WEDDING_PHOTOS = {
 - File-naming convention for new photos: `<slug>_thumb.<ext>` and `<slug>_full.<ext>`. Legacy entries keep their original `_2` filenames (the `_2` suffix is historical — it predates the rename from `l2` to `thumb` — and is harmless).
 - `PersonDetail` renders portrait via `.pc-photo` (below `pc-head`) when `PHOTOS[id]?.thumb` exists.
 - `PersonDetail` renders wedding photo via `.mb-photo` (inside each `marriage-block`, under the spouse chip) when `WEDDING_PHOTOS[family.id]?.thumb` exists. The same wedding photo therefore appears on both spouses' detail panels.
-- Adding photos for a new person/family: drop the file(s) into `zdjecia/`, add the entry to the right map. No JSON change.
+- A person entry may also carry `extras: [{ thumb, full? }]` — additional portraits rendered as a row (`.pc-photo--row`) in `PersonDetail` (see `I007`, `I177`).
+- Adding photos for a new person/family: drop the file(s) into `zdjecia/`, add the entry to the right map. No JSON change. (The intro's gap ranking recalculates itself from `PHOTOS`.)
 - Because images are external, the `zdjecia/` folder must ship next to the HTML. Under `file://`, some browsers block local image loads — the existing `python3 -m http.server` fallback solves it.
 
 ## App architecture
 
-Single `App` component with six tabs (`tree`, `browse`, `gallery`, `cal`, `tl`, `stats`) plus a right-side slide-over `<aside class="sheet">` that hosts `PersonDetail`. Navigation is in-memory (`useState` + a `history` stack for the back button); no router, no URL state. `Esc` closes the sheet.
+Single `App` component with six tabs (`tree`, `browse`, `gallery`, `cal`, `tl`, `stats`) plus a right-side slide-over `<aside class="sheet">` that hosts `PersonDetail`. Tab/selection/root state is mirrored into the **URL hash** (`buildHash`/`parseHash`, slugs in `TAB_SLUGS`) — deep links and the browser Back button work; an in-memory `history` stack additionally powers the sheet's own "Wstecz" button. `Esc` closes the sheet (or first the portrait lightbox, if one is open above it). The tab strip is semantically plain navigation (`<nav>` + `aria-current="page"`), deliberately **not** the ARIA tabs pattern.
 
 Key pieces and why they exist:
 
 - **`computeGenerations()`** (runs once at module top) — BFS from `meta.rootAncestors` over the families graph. Surviving spouses get pulled into their partner's generation.
+- **`INTRO_GAPS`** (module-level IIFE) — computed ranking of "gateway couples" shown in the first-run `IntroOverlay`: couples that are themselves missing a photo or birth date and whose branch (couple + descendants + their spouses) contains ≥3 such people; couples with a qualifying ancestor couple are dropped (only the topmost gateway of each branch is listed). It is **derived from the data + `PHOTOS` at startup — never hard-code this list**; it self-updates when photos/data are added.
+- **`IntroOverlay`** — first-run dialog (localStorage key `drzewo-intro-seen`). Uses `useLightboxFocus(ref, ".intro-card")` for focus trap/restore and closes on Esc. Any new modal should reuse `useLightboxFocus` the same way.
+- **`treeApi` ref** (`TreeSVG` → App toolbar) — `reset()`, `zoomBy(factor)` (anchored at canvas centre so the view doesn't jump), and `fit()` (fits the whole tree in the window). Zoom range is `ZOOM_MIN`/`ZOOM_MAX` (0.1–2.5) via `clampZoom` — use those constants, never inline numbers.
+- **`RootPicker` / `TreeMinimap` / generation rail** — tree chrome: rich root dropdown, draggable minimap (bottom right), and a pinned `G1…Gn` label rail that tracks vertical scroll only.
 - **`layoutDescendants` / `TreeSVG`** — hand-rolled descendant-tree layout. Each call recurses with a shared `visited` set to prevent infinite loops on data cycles. Edges are emitted as either `kind: "couple"` (dashed horizontal line between spouses) or `kind: "pc"` (parent→child, with metadata for both sharp-corner and rounded-corner rendering). When changing tree visuals, edit the edge-render block in `TreeSVG` (~line 1845), not `layoutDescendants`, unless geometry itself is changing.
 - **`measureCard` / `wrapNameLines` / `charWidthLora` / `measureText`** — deterministic offline text-width estimation, calibrated for **Lora 600 @ 14.5px**. We don't use `<canvas>` `measureText` because: (a) it would require waiting for the web font to load before we can lay out, and (b) the heuristic is good enough for SVG box-sizing. If you change the name font, font weight, or font size, you must recalibrate `charWidthLora` and the `NAME_SCALE` constant in `AncestorGraph` (currently `NAME_PX / 14.5`).
 - **`AncestorGraph`** — separate mini ancestor graph above each PersonDetail, with its own simpler layout pass (`buildNode` → `layout`). Father is always placed left, mother right.
@@ -177,14 +188,20 @@ Extend `buildCalendarEvents` — `EventCard` and `YearOnlySection` pick up new e
 - All colors are defined as CSS custom properties in `:root` (lines 11–46) using **OKLCH**, with a hex fallback block (lines 49–77) for browsers without OKLCH support. When adding a new color, add **both** the OKLCH definition and the hex fallback.
 - Inline SVG colors inside React (e.g., `colorFor`, ribbon fills) use OKLCH literals directly — they are not pulled from CSS vars. Keep them visually consistent with the CSS palette.
 - Fonts: `var(--serif)` (Lora) for names/headings, `var(--sans)` (Nunito Sans) for everything else, tabular numerals (`fontVariantNumeric: "tabular-nums"`) for years.
+- **Viewport heights**: every `100vh` is paired with a `100dvh` override on the next line (mobile browser toolbars). Keep that pattern when adding new full-height rules.
+- **Mobile (≤760px) conventions**: `.header-search input` is forced to 16px (iOS auto-zoom threshold); interactive pills/buttons get `min-height: 44px`; the tab strip fades out at its right edge via `mask-image` to signal horizontal scroll.
+- Informational text should not use `--ink-4` (≈2:1 contrast — ornament only); use `--ink-3` or darker.
+- Gender is colour-coded (rose=F, blue=M) — wherever a new view introduces gender dots/ribbons, include a small legend (see `.gender-legend` in Browse and `.lg-ribbon` in the timeline legend).
 
 ## Editing tips specific to this layout
 
-- When using `Edit` on `Drzewo_rodzinne_STALKA_v5.html`, be aware that any string from the data line (line 1252) is likely to be ambiguous — match against the surrounding `<script>` tags or use `Read` against the app-script range when targeting code edits.
+- When using `Edit` on `Drzewo_rodzinne_STALKA_v6.html`, be aware that any string from the data line (~line 2162) is likely to be ambiguous — match against the surrounding `<script>` tags or use `Read` against the app-script range when targeting code edits.
 - The file uses 2-space indentation inside `<script id="app-script">`. Style block uses 2-space indentation as well.
-- The loading splash is removed at the very end of the script (`document.getElementById("loading").classList.add("hidden")`). If the page is "stuck on loading", the cause is almost always a JSX/Babel syntax error earlier in the script — check the browser console.
+- The loading splash is removed at the very end of the script (`document.getElementById("loading").classList.add("hidden")`). If the page is "stuck on loading", the cause is almost always a JSX/Babel syntax error earlier in the script — check the browser console, or just run `node tools/build_dist.mjs`, which fails with the exact error.
+- **Headless smoke test**: the app's module top-level (data parse, `computeGenerations`, `STATS`, `INTRO_GAPS`) runs fine in Node against the dist build with small stubs for `window`/`document`/`localStorage` and a Proxy stub for `React` — useful for asserting computed values without a browser.
 
 ## Tooling
 
 - `.claude/settings.local.json` enables the `context7` MCP server (for fetching up-to-date library docs — useful if you need to look up React 18 / Babel standalone behavior).
+- `tools/build_dist.mjs` — the only script. Produces the precompiled dist HTML and acts as the de-facto syntax checker (see "Running and building"). `tools/babel.min.js` (downloaded, SRI-verified against the same hash the page pins) and `Drzewo_rodzinne_STALKA_v6_dist.html` are gitignored.
 - No linter, formatter, or test runner is configured. If you introduce one, document it here.

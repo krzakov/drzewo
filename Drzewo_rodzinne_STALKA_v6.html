@@ -122,6 +122,7 @@
       radial-gradient(900px 500px at 5% 110%, oklch(0.96 0.025 240 / 0.55), transparent 60%),
       var(--paper);
     min-height: 100vh;
+    min-height: 100dvh; /* mobile: 100vh wystaje pod dynamiczny pasek przeglądarki */
     font-size: 14px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
@@ -278,7 +279,7 @@
   }
   .tab:hover { color: var(--ink); }
   .tab.active { color: var(--warm-ink); border-bottom-color: var(--warm); }
-  .tab .count { font-size: 10px; color: var(--ink-3); background: var(--paper-3); padding: 1px 7px; border-radius: 999px; font-weight: 600; }
+  .tab .count { font-size: 10.5px; color: var(--ink-2); background: var(--paper-3); padding: 1px 7px; border-radius: 999px; font-weight: 600; }
   .tab.active .count { background: var(--warm-soft); color: var(--warm-ink); }
   .tab-cue { width: 6px; height: 6px; border-radius: 50%; background: var(--warm); margin-left: 2px; align-self: center; }
 
@@ -294,7 +295,9 @@
     background: var(--paper); border: 1px solid var(--line);
     border-radius: 16px; box-shadow: var(--shadow-lg);
     max-width: 800px; width: 100%; padding: 26px 28px;
-    max-height: calc(100vh - 48px); overflow-y: auto;
+    max-height: calc(100vh - 48px);
+    max-height: calc(100dvh - 48px);
+    overflow-y: auto;
   }
   .intro-eyebrow { font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-3); font-weight: 700; }
   .intro-title { font-size: 28px; margin: 6px 0 14px; }
@@ -341,6 +344,7 @@
     max-width: 1600px; margin: 0 auto;
     padding: 18px 28px 36px;
     min-height: calc(100vh - var(--header-h));
+    min-height: calc(100dvh - var(--header-h));
     display: flex; flex-direction: column;
   }
   main > * { flex: 1 1 auto; min-height: 0; }
@@ -363,6 +367,7 @@
   .tree-layout {
     display: block;
     height: calc(100vh - var(--header-h) - 28px);
+    height: calc(100dvh - var(--header-h) - 28px);
     min-height: 560px;
   }
   .tree-layout > .panel {
@@ -650,6 +655,11 @@
     0%, 100% { opacity: 0.4; transform: scale(1); }
     50% { opacity: 1; transform: scale(1.4); }
   }
+  /* Podpowiedź o zoomie - tylko desktop (na dotyku działa uszczypnięcie). */
+  .tree-hint .hint-zoom { white-space: nowrap; }
+  @media (max-width: 760px), (pointer: coarse) {
+    .tree-hint .hint-zoom { display: none; }
+  }
 
   .person-card .pc-photo {
     display: flex;
@@ -878,12 +888,14 @@
     display: grid; grid-template-columns: 280px 1fr; gap: 20px;
     align-items: start;
     min-height: calc(100vh - var(--header-h) - 36px);
+    min-height: calc(100dvh - var(--header-h) - 36px);
   }
   .browse-grid > div:last-child { align-self: stretch; }
   .filter-panel {
     padding: 18px 20px;
     position: sticky; top: var(--header-h);
     max-height: calc(100vh - var(--header-h) - 16px);
+    max-height: calc(100dvh - var(--header-h) - 16px);
     overflow: auto;
   }
   .filter-panel h3 {
@@ -910,6 +922,17 @@
   }
   .filter-stat:last-child { border-bottom: 0; }
   .filter-stat .num { font-family: var(--serif); font-size: 22px; color: var(--ink); }
+
+  /* Legenda kolorów płci (kropki na kartach osób / wstążki osi czasu) */
+  .gender-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 11.5px; color: var(--ink-2); }
+  .gender-legend .gl-item { display: inline-flex; align-items: center; gap: 6px; }
+  .gender-legend .gl-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .gender-legend .gl-dot.f { background: oklch(0.65 0.10 25); }
+  .gender-legend .gl-dot.m { background: oklch(0.55 0.08 240); }
+  @supports not (color: oklch(0 0 0)) {
+    .gender-legend .gl-dot.f { background: #c97f6e; }
+    .gender-legend .gl-dot.m { background: #6f87a6; }
+  }
 
   .person-grid {
     display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px;
@@ -1186,7 +1209,7 @@
   }
   .tl-era-head .era-years {
     font-family: var(--sans); font-size: 10px; letter-spacing: 0.18em;
-    text-transform: uppercase; color: var(--ink-4);
+    text-transform: uppercase; color: var(--ink-3);
     font-variant-numeric: tabular-nums;
   }
 
@@ -1421,6 +1444,13 @@
   .tl-legend .lg-dot.death { border-color: var(--ink-2); background: var(--ink-2); }
   .tl-legend .lg-dot.marriage { border-color: var(--warm); background: var(--warm-soft); }
   .tl-legend .lg-era { width: 22px; height: 8px; border-radius: 2px; background: var(--paper-3); border: 1px solid var(--line); }
+  .tl-legend .lg-ribbon { width: 22px; height: 10px; border-radius: 3px; border: 1px solid; }
+  .tl-legend .lg-ribbon.f { background: oklch(0.86 0.07 25); border-color: oklch(0.55 0.12 25); }
+  .tl-legend .lg-ribbon.m { background: oklch(0.84 0.06 240); border-color: oklch(0.50 0.10 240); }
+  @supports not (color: oklch(0 0 0)) {
+    .tl-legend .lg-ribbon.f { background: #e3b8ad; border-color: #a8675a; }
+    .tl-legend .lg-ribbon.m { background: #bccadd; border-color: #5c7396; }
+  }
 
   /* === Stats === */
   .stat-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; }
@@ -1479,7 +1509,7 @@
     align-items: center; padding: 5px 0;
     font-size: 13.5px;
   }
-  .name-row .rk { color: var(--ink-4); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .name-row .rk { color: var(--ink-3); font-size: 11px; font-variant-numeric: tabular-nums; }
   .name-row .nm { font-family: var(--serif); color: var(--ink); }
   .name-row .ct {
     font-variant-numeric: tabular-nums; color: var(--ink-2);
@@ -1492,6 +1522,40 @@
   .chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; align-content: stretch; }
   .chart-grid .panel { padding: 18px 20px; }
   .chart-grid h3 { font-size: 18px; margin-bottom: 14px; }
+
+  /* Stats: nagłówki/treści paneli z wykresami i listy rankingowe */
+  .chart-title { padding: 18px 20px 0; }
+  .chart-body { padding: 0 14px 18px; }
+  .chart-note { font-size: 11px; color: var(--ink-3); padding: 8px 6px 0; }
+  .muted-note { font-size: 12px; color: var(--ink-3); font-style: italic; }
+  .rank-list { display: flex; flex-direction: column; gap: 8px; }
+  .rank-btn {
+    background: var(--paper-2); border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px 14px;
+    display: flex; align-items: center; gap: 12px; text-align: left;
+    transition: border-color .12s, background .12s;
+  }
+  .rank-btn:hover { border-color: var(--ink-4); background: var(--paper); }
+  .rank-btn:focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; }
+  .rank-num { font-family: var(--serif); font-size: 24px; width: 36px; text-align: center; flex: none; }
+  .rank-num.warm { color: var(--warm-ink); }
+  .rank-num.cool { color: var(--cool-ink); }
+  .rank-body { flex: 1; min-width: 0; }
+  .rank-name { font-family: var(--serif); font-size: 16px; color: var(--ink); }
+  .rank-sub { font-size: 11px; color: var(--ink-3); }
+  .bound-btn {
+    border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px 14px; text-align: left;
+    transition: border-color .12s;
+  }
+  .bound-btn:hover { border-color: var(--ink-4); }
+  .bound-btn:focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; }
+  .bound-btn.warm { background: var(--warm-soft); }
+  .bound-btn.cool { background: var(--cool-soft); }
+  .bound-label { font-size: 10.5px; letter-spacing: 0.16em; text-transform: uppercase; font-weight: 600; }
+  .bound-btn.warm .bound-label { color: var(--warm-ink); }
+  .bound-btn.cool .bound-label { color: var(--cool-ink); }
+  .bound-name { font-family: var(--serif); font-size: 18px; margin-top: 4px; }
 
   .surname-list { display: flex; flex-direction: column; gap: 8px; }
   .surname-row { display: grid; grid-template-columns: 140px 1fr 30px; gap: 10px; align-items: center; font-size: 12.5px; }
@@ -1591,13 +1655,23 @@
     }
     .brand h1 { font-size: 26px; }
     .header-search { min-width: 0; width: 100%; }
+    /* iOS auto-zoomuje pole z fontem < 16px przy focusie - trzymamy 16px. */
+    .header-search input { font-size: 16px; }
     .tabs {
-      padding: 14px 16px 0; gap: 2px;
+      padding: 14px 40px 0 16px; gap: 2px;
       overflow-x: auto; flex-wrap: nowrap;
       scrollbar-width: none; -webkit-overflow-scrolling: touch;
+      /* Prawa krawędź wygasa - sygnał, że pasek przewija się dalej. */
+      -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent);
+      mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent);
     }
     .tabs::-webkit-scrollbar { display: none; }
-    .tab { flex: 0 0 auto; white-space: nowrap; padding: 9px 12px 11px; }
+    .tab { flex: 0 0 auto; white-space: nowrap; padding: 9px 12px 11px; min-height: 44px; }
+    /* Minimalne cele dotykowe (44px wg HIG/Material). */
+    .filter-pill, .toolbar-btn, .sheet-btn, .tl-mode-toggle button, .cal-nav-pill {
+      min-height: 44px;
+    }
+    .cal-nav-pill { min-width: 44px; }
     main { padding: 14px 16px 28px; }
     .panel-pad { padding: 16px 16px; }
     .panel-head { padding: 14px 16px; }
@@ -2488,6 +2562,71 @@ const DESCENDANT_IDS = (() => {
   return set;
 })();
 
+/* Ranking „par-bram" do ekranu powitalnego: pary, które same nie mają jeszcze
+   kompletu danych i od których odchodzi najwięcej braków, czyli osób bez
+   zdjęcia lub daty urodzenia w gałęzi pary (para + potomkowie + ich partnerzy).
+   Liczone z danych przy starcie, żeby lista nie rozjeżdżała się z JSON-em
+   i mapą PHOTOS przy każdej aktualizacji. Pomijamy pary, których przodkowie
+   też się kwalifikują - zostaje najwyższa „brama" każdej brakującej gałęzi. */
+const INTRO_GAPS = (() => {
+  const isMissing = (p) => !!p && (!PHOTOS[p.id] || !p.birth?.date);
+  const branchOf = (fam) => {
+    const set = new Set();
+    if (fam.husband) set.add(fam.husband);
+    if (fam.wife) set.add(fam.wife);
+    const queue = [...(fam.children || [])];
+    while (queue.length) {
+      const id = queue.shift();
+      if (set.has(id)) continue;
+      set.add(id);
+      (individuals[id]?.spouseFamilies || []).forEach(fid => {
+        const f = families[fid];
+        if (!f) return;
+        const sp = f.husband === id ? f.wife : f.husband;
+        if (sp) set.add(sp);
+        (f.children || []).forEach(c => queue.push(c));
+      });
+    }
+    return set;
+  };
+  const candidates = new Map(); // fid -> liczba braków w gałęzi
+  for (const fid of Object.keys(families)) {
+    const f = families[fid];
+    if (!f.husband || !f.wife) continue;
+    // Para-brama musi sama być częścią braków - inaczej wypływałyby
+    // udokumentowane pary-przodkowie obejmujące całe poddrzewa.
+    if (!isMissing(individuals[f.husband]) && !isMissing(individuals[f.wife])) continue;
+    const missing = [...branchOf(f)].filter(id => isMissing(individuals[id])).length;
+    if (missing >= 3) candidates.set(fid, missing);
+  }
+  const hasQualifyingAncestor = (fid) => {
+    const f = families[fid];
+    const stack = [f.husband, f.wife].map(id => individuals[id]?.parentFamily).filter(Boolean);
+    const seen = new Set();
+    while (stack.length) {
+      const cur = stack.pop();
+      if (!cur || seen.has(cur)) continue;
+      seen.add(cur);
+      if (candidates.has(cur)) return true;
+      const pf = families[cur];
+      if (!pf) continue;
+      [pf.husband, pf.wife].forEach(id => {
+        const nf = individuals[id]?.parentFamily;
+        if (nf) stack.push(nf);
+      });
+    }
+    return false;
+  };
+  return [...candidates.entries()]
+    .filter(([fid]) => !hasQualifyingAncestor(fid))
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 10)
+    .map(([fid, count]) => {
+      const f = families[fid];
+      return { label: `${fullName(individuals[f.husband])} + ${fullName(individuals[f.wife])}`, count };
+    });
+})();
+
 /* Prefolded search haystack: liczone raz przy starcie, użyte przez SearchBox.
    Bez tego każdy znak w polu szukania uruchamiał normalize NFD na 278 osobach. */
 const SEARCH_INDEX = ALL_INDIVIDUALS.map(i => ({
@@ -2522,6 +2661,7 @@ const IconChevronsLeft = (p) => <Ic {...p} d={<><path d="m11 18-6-6 6-6"/><path 
 const IconChevronsRight = (p) => <Ic {...p} d={<><path d="m5 18 6-6-6-6"/><path d="m13 18 6-6-6-6"/></>} />;
 const IconCamera = (p) => <Ic {...p} d={<><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></>} />;
 const IconCalendar = (p) => <Ic {...p} d={<><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></>} />;
+const IconFit = (p) => <Ic {...p} d={<><path d="M3 8V5a2 2 0 0 1 2-2h3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/><rect x="9" y="9" width="6" height="6" rx="1"/></>} />;
 
 /* ---------- Search ---------- */
 const SearchBox = ({ value, setValue, onPick }) => {
@@ -3061,7 +3201,7 @@ const PersonDetail = ({ id, onSelect, onPhotoOpen }) => {
 
       {siblings.length > 0 && (
         <div className="pc-section">
-          <h3><IconUsers size={13}/> Rodzeństwo <span style={{color:"var(--ink-4)", fontWeight:400, letterSpacing:0}}>({siblings.length})</span></h3>
+          <h3><IconUsers size={13}/> Rodzeństwo <span style={{color:"var(--ink-3)", fontWeight:400, letterSpacing:0}}>({siblings.length})</span></h3>
           <div className="chip-row">
             {siblings.map(s => <PersonChip key={s.id} id={s.id} onSelect={onSelect}/>)}
           </div>
@@ -3114,7 +3254,7 @@ const PersonDetail = ({ id, onSelect, onPhotoOpen }) => {
 
       {marriages.length > 0 && marriages.some(m => m.children.length > 0) && (
         <div className="pc-section">
-          <h3><IconBaby size={13}/> Dzieci <span style={{color:"var(--ink-4)", fontWeight:400, letterSpacing:0}}>({marriages.reduce((a,m) => a + m.children.length, 0)})</span></h3>
+          <h3><IconBaby size={13}/> Dzieci <span style={{color:"var(--ink-3)", fontWeight:400, letterSpacing:0}}>({marriages.reduce((a,m) => a + m.children.length, 0)})</span></h3>
           <div>
             {marriages.map((m) => (
               m.children.length > 0 && (
@@ -3144,11 +3284,20 @@ const PersonDetail = ({ id, onSelect, onPhotoOpen }) => {
    mniejsze niż na desktopie. Wartości są REAKTYWNE: zmieniają się
    przy resize okna, bo TreeSVG zawsze przed liczeniem layoutu wywołuje
    recomputeCardScale() z aktualną szerokością. */
-const cardScaleFor = (w) => w < 420 ? 0.55
-                          : w < 640 ? 0.7
+/* Dolne progi podniesione z 0.55/0.7: przy 0.55 nazwiska schodziły do ~8px,
+   poniżej granicy czytelności - lepiej panoramować niż mrużyć oczy. */
+const cardScaleFor = (w) => w < 420 ? 0.68
+                          : w < 640 ? 0.78
                           : w < 900 ? 0.85
                           : w < 1200 ? 0.95
                           : 1;
+
+/* Zakres powiększenia drzewa - wspólny dla kółka myszy, przycisków ± i „Dopasuj".
+   Dolna granica 0.1 pozwala objąć wzrokiem całe drzewo (karty stają się
+   sylwetkami, ale od tego jest właśnie widok-przegląd + minimapa). */
+const ZOOM_MIN = 0.1;
+const ZOOM_MAX = 2.5;
+const clampZoom = (z) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, +z.toFixed(3)));
 
 /* Stałe layoutu drzewa są mutowane przez applyCardScale w odpowiedzi na resize
    viewportu. Zakładamy, że w jednym momencie istnieje co najwyżej jedna instancja
@@ -3969,7 +4118,7 @@ const TreeSVG = ({ rootId, onSelect, selectedId, zoom, setZoom, rounded, treeApi
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const clampZ = (z) => Math.min(2.5, Math.max(0.4, +z.toFixed(3)));
+    const clampZ = clampZoom;
     const onWheel = (e) => {
       if (!(e.ctrlKey || e.metaKey)) return; // zwykłe przewijanie zostaw bez zmian
       e.preventDefault();
@@ -4004,13 +4153,40 @@ const TreeSVG = ({ rootId, onSelect, selectedId, zoom, setZoom, rounded, treeApi
     };
   }, []);
 
-  // Reset powiększenia — udostępniany do paska narzędzi w App przez treeApi (ref).
+  // Sterowanie powiększeniem dla paska narzędzi w App (przez treeApi ref):
+  // - reset:  wraca do 100%,
+  // - zoomBy: mnoży zoom, kotwicząc punkt na środku kanwy (bez tego widok
+  //   „uciekał" w lewy górny róg przy każdym kliknięciu ±),
+  // - fit:    dobiera zoom tak, by całe drzewo zmieściło się w oknie.
   useEffect(() => {
     if (!treeApi) return;
     treeApi.current = {
       reset: () => { pendingAnchor.current = null; setZoomRef.current(1); },
+      zoomBy: (factor) => {
+        const canvas = canvasRef.current;
+        const old = zoomRef.current;
+        const next = clampZoom(old * factor);
+        if (next === old) return;
+        if (canvas) {
+          const rect = canvas.getBoundingClientRect();
+          pendingAnchor.current = {
+            clientX: rect.left + rect.width / 2,
+            clientY: rect.top + rect.height / 2,
+            oldZoom: old,
+          };
+        }
+        setZoomRef.current(next);
+      },
+      fit: () => {
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const next = clampZoom(Math.min(canvas.clientWidth / w, canvas.clientHeight / h));
+        pendingAnchor.current = null;
+        setZoomRef.current(next);
+        requestAnimationFrame(() => canvas.scrollTo({ left: 0, top: 0 }));
+      },
     };
-  }, [treeApi]);
+  }, [treeApi, w, h]);
 
   // Przypięte etykiety pokoleń: lewy pasek przewija się tylko pionowo razem z kanwą,
   // więc „G1, G2…" pozostają widoczne podczas poziomego panoramowania.
@@ -4606,6 +4782,8 @@ const Timeline = ({ onSelect, filter, setFilter }) => {
             <>
               <span className="lg-item"><span className="lg-dot birth"/> Urodziny</span>
               <span className="lg-item"><span className="lg-dot death"/> Śmierć</span>
+              <span className="lg-item"><span className="lg-ribbon f"/> Kobieta</span>
+              <span className="lg-item"><span className="lg-ribbon m"/> Mężczyzna</span>
               <span className="lg-item"><span className="lg-era"/> Epoka historyczna</span>
             </>
           )}
@@ -4987,6 +5165,12 @@ const Browse = ({ onSelect, selectedId }) => {
             <button key={s} className={`filter-pill ${surnameF===s?"on":""}`} onClick={()=>setSurnameF(s)}>{s} <span style={{opacity:0.55}}>·{n}</span></button>
           ))}
         </div>
+
+        <h3>Legenda</h3>
+        <div className="gender-legend">
+          <span className="gl-item"><span className="gl-dot f"/> kobieta</span>
+          <span className="gl-item"><span className="gl-dot m"/> mężczyzna</span>
+        </div>
       </div>
       <div>
         {filtered.length === 0 ? (
@@ -5102,6 +5286,9 @@ const Calendar = ({ onSelect }) => {
     const onKey = (ev) => {
       if (isTypingTarget(document.activeElement)) return;
       if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+      // Gdy otwarta jest karta osoby albo lightbox, strzałki należą do nich -
+      // bez tego miesiąc przewijał się niewidocznie za panelem.
+      if (document.querySelector(".sheet.open, .lightbox")) return;
       if (ev.key === "ArrowLeft")  { ev.preventDefault(); goPrev(); }
       if (ev.key === "ArrowRight") { ev.preventDefault(); goNext(); }
     };
@@ -5396,7 +5583,7 @@ const Gallery = ({ onSelect }) => {
       const year = Math.min(yH ?? Infinity, yW ?? Infinity);
       const informal = INFORMAL_FAMILIES.has(fid);
       const title = h && w
-        ? `${h.firstName} × ${w.firstName} ${w.lastName || ""}`.trim()
+        ? `${h.firstName} i ${w.firstName} ${w.lastName || ""}`.trim()
         : (h ? fullName(h) : (w ? fullName(w) : "Para"));
       const altPair = h && w
         ? `Zdjęcie ślubne: ${h.firstName} i ${w.firstName}`
@@ -5543,15 +5730,15 @@ const Gallery = ({ onSelect }) => {
   );
 };
 
-/* Zarządzanie focusem dla lightboxa: po otwarciu przenosimy fokus na przycisk
-   zamknięcia, pułapkujemy Tab w obrębie podglądu, a po zamknięciu przywracamy
-   fokus do elementu, który go otworzył (kafelka galerii / zdjęcia w karcie). */
-function useLightboxFocus(ref) {
+/* Zarządzanie focusem dla okien modalnych (lightbox, intro): po otwarciu
+   przenosimy fokus na wskazany element, pułapkujemy Tab w obrębie okna,
+   a po zamknięciu przywracamy fokus do elementu, który je otworzył. */
+function useLightboxFocus(ref, initialSelector = ".lb-close") {
   useEffect(() => {
     const prev = document.activeElement;
     const root = ref.current;
     requestAnimationFrame(() => {
-      (root?.querySelector(".lb-close") || root)?.focus();
+      (root?.querySelector(initialSelector) || root)?.focus();
     });
     const onKey = (e) => {
       if (e.key !== "Tab" || !root) return;
@@ -5865,22 +6052,22 @@ const Stats = ({ onSelect }) => {
 
       <div className="chart-grid" style={{gridTemplateColumns:"1fr 1fr 1fr", gridAutoFlow:"row dense"}}>
         <div className="panel">
-          <h3 style={{padding:"18px 20px 0"}}>Urodzenia w kolejnych dekadach</h3>
-          <div style={{padding:"0 14px 18px"}}>
+          <h3 className="chart-title">Urodzenia w kolejnych dekadach</h3>
+          <div className="chart-body">
             <BarChart data={decadeData} valueKey="count" labelKey="decade" color="var(--warm)" height={240} xLabel="dekada urodzenia" yLabel="liczba osób"/>
           </div>
         </div>
         <div className="panel">
-          <h3 style={{padding:"18px 20px 0"}}>Liczebność pokoleń</h3>
-          <div style={{padding:"0 14px 18px"}}>
+          <h3 className="chart-title">Liczebność pokoleń</h3>
+          <div className="chart-body">
             <BarChart data={genData} valueKey="count" labelKey="gen" color="var(--cool)" height={240} xLabel="pokolenie" yLabel="liczba osób"/>
           </div>
         </div>
         <div className="panel">
-          <h3 style={{padding:"18px 20px 0"}}>Urodzenia wg miesiąca</h3>
-          <div style={{padding:"0 14px 18px"}}>
+          <h3 className="chart-title">Urodzenia wg miesiąca</h3>
+          <div className="chart-body">
             <BarChart data={monthData} valueKey="count" labelKey="label" color="var(--moss)" height={240} xLabel="miesiąc urodzenia" yLabel="liczba osób"/>
-            <div style={{fontSize:11, color:"var(--ink-3)", padding:"8px 6px 0"}}>
+            <div className="chart-note">
               wśród {monthKnownCount} {plurPersons(monthKnownCount)} ze znanym dniem urodzin
             </div>
           </div>
@@ -5888,7 +6075,7 @@ const Stats = ({ onSelect }) => {
         <div className="panel panel-pad" style={{gridColumn: "span 2"}}>
           <h3 style={{marginBottom: 14}}>Wiek rodzica przy narodzinach dziecka</h3>
           {allParentAges.length === 0 ? (
-            <div style={{fontSize: 12, color: "var(--ink-3)", fontStyle: "italic"}}>brak danych</div>
+            <div className="muted-note">brak danych</div>
           ) : (
             <div className="names-cols">
               <div>
@@ -5950,7 +6137,7 @@ const Stats = ({ onSelect }) => {
           <div className="names-cols">
             <div>
               <h4>Męskie · {topNamesM.length}</h4>
-              {topNamesM.length === 0 && <div style={{fontSize:12, color:"var(--ink-3)", fontStyle:"italic"}}>brak danych</div>}
+              {topNamesM.length === 0 && <div className="muted-note">brak danych</div>}
               {topNamesM.map(([n, c], i) => (
                 <div key={n} className="name-row male">
                   <div className="rk">{i+1}</div>
@@ -5961,7 +6148,7 @@ const Stats = ({ onSelect }) => {
             </div>
             <div>
               <h4>Żeńskie · {topNamesF.length}</h4>
-              {topNamesF.length === 0 && <div style={{fontSize:12, color:"var(--ink-3)", fontStyle:"italic"}}>brak danych</div>}
+              {topNamesF.length === 0 && <div className="muted-note">brak danych</div>}
               {topNamesF.map(([n, c], i) => (
                 <div key={n} className="name-row female">
                   <div className="rk">{i+1}</div>
@@ -5987,13 +6174,13 @@ const Stats = ({ onSelect }) => {
         </div>
         <div className="panel panel-pad">
           <h3 style={{marginBottom: 14}}>Najdłuższe życia</h3>
-          <div style={{display:"flex", flexDirection:"column", gap:8}}>
-            {ages.map(({p, age}, i) => (
-              <button key={p.id} onClick={()=>onSelect(p.id)} style={{background:"var(--paper-2)", border:"1px solid var(--line)", borderRadius:10, padding:"10px 14px", display:"flex", alignItems:"center", gap:12, textAlign:"left"}}>
-                <div style={{fontFamily:"var(--serif)", fontSize:24, color:"var(--warm-ink)", width:36, textAlign:"center"}}>{age}</div>
-                <div style={{flex:1}}>
-                  <div style={{fontFamily:"var(--serif)", fontSize:16, color:"var(--ink)"}}>{displayName(p)}</div>
-                  <div style={{fontSize:11, color:"var(--ink-3)"}}>{lifespan(p)}</div>
+          <div className="rank-list">
+            {ages.map(({p, age}) => (
+              <button key={p.id} onClick={()=>onSelect(p.id)} className="rank-btn">
+                <div className="rank-num warm">{age}</div>
+                <div className="rank-body">
+                  <div className="rank-name">{displayName(p)}</div>
+                  <div className="rank-sub">{lifespan(p)}</div>
                 </div>
               </button>
             ))}
@@ -6001,15 +6188,15 @@ const Stats = ({ onSelect }) => {
         </div>
         <div className="panel panel-pad">
           <h3 style={{marginBottom: 14}}>Najliczniejsze potomstwo</h3>
-          <div style={{display:"flex", flexDirection:"column", gap:8}}>
+          <div className="rank-list">
             {childrenCounts.map(({f, husband, wife, count}) => {
               const spouses = [husband, wife].filter(Boolean);
               const target = (husband || wife)?.id;
               const names = spouses.map(displayName).join(" & ");
               return (
-                <button key={f.id} onClick={()=>target && onSelect(target)} style={{background:"var(--paper-2)", border:"1px solid var(--line)", borderRadius:10, padding:"10px 14px", display:"flex", alignItems:"center", gap:12, textAlign:"left"}}>
-                  <div style={{fontFamily:"var(--serif)", fontSize:24, color:"var(--cool-ink)", width:36, textAlign:"center"}}>{count}</div>
-                  <div style={{flex:1, fontFamily:"var(--serif)", fontSize:16, color:"var(--ink)"}}>{names}</div>
+                <button key={f.id} onClick={()=>target && onSelect(target)} className="rank-btn">
+                  <div className="rank-num cool">{count}</div>
+                  <div className="rank-body rank-name">{names}</div>
                 </button>
               );
             })}
@@ -6017,16 +6204,16 @@ const Stats = ({ onSelect }) => {
         </div>
         <div className="panel panel-pad">
           <h3 style={{marginBottom: 14}}>Granice w czasie</h3>
-          <div style={{display:"flex", flexDirection:"column", gap:8}}>
-            <button onClick={()=>oldestKnown && onSelect(oldestKnown.id)} style={{background:"var(--warm-soft)", border:"1px solid var(--line)", borderRadius:10, padding:"12px 14px", textAlign:"left"}}>
-              <div style={{fontSize:10.5, letterSpacing:"0.16em", textTransform:"uppercase", color:"var(--warm-ink)", fontWeight:600}}>Najstarsze urodziny</div>
-              <div style={{fontFamily:"var(--serif)", fontSize:18, marginTop:4}}>{oldestKnown ? displayName(oldestKnown) : "-"}</div>
-              <div style={{fontSize:11, color:"var(--ink-3)"}}>{oldestKnown ? lifespan(oldestKnown) : ""}</div>
+          <div className="rank-list">
+            <button onClick={()=>oldestKnown && onSelect(oldestKnown.id)} className="bound-btn warm">
+              <div className="bound-label">Najstarsze urodziny</div>
+              <div className="bound-name">{oldestKnown ? displayName(oldestKnown) : "-"}</div>
+              <div className="rank-sub">{oldestKnown ? lifespan(oldestKnown) : ""}</div>
             </button>
-            <button onClick={()=>youngest && onSelect(youngest.id)} style={{background:"var(--cool-soft)", border:"1px solid var(--line)", borderRadius:10, padding:"12px 14px", textAlign:"left"}}>
-              <div style={{fontSize:10.5, letterSpacing:"0.16em", textTransform:"uppercase", color:"var(--cool-ink)", fontWeight:600}}>Najmłodsza osoba</div>
-              <div style={{fontFamily:"var(--serif)", fontSize:18, marginTop:4}}>{youngest ? displayName(youngest) : "-"}</div>
-              <div style={{fontSize:11, color:"var(--ink-3)"}}>{youngest ? lifespan(youngest) : ""}</div>
+            <button onClick={()=>youngest && onSelect(youngest.id)} className="bound-btn cool">
+              <div className="bound-label">Najmłodsza osoba</div>
+              <div className="bound-name">{youngest ? displayName(youngest) : "-"}</div>
+              <div className="rank-sub">{youngest ? lifespan(youngest) : ""}</div>
             </button>
           </div>
         </div>
@@ -6042,6 +6229,61 @@ const Stats = ({ onSelect }) => {
 /* ====================================================================
    APP
    ==================================================================== */
+
+/* Ekran powitalny pierwszej wizyty. Fokus wchodzi do karty (pułapka Tab
+   jak w lightboxie), Esc zamyka - bez tego użytkownik klawiatury tabował
+   po niewidocznej stronie pod spodem. */
+const IntroOverlay = ({ onClose }) => {
+  const ref = useRef(null);
+  useLightboxFocus(ref, ".intro-card");
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === "Escape") { e.preventDefault(); onClose(); } };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  return (
+    <div className="intro-overlay" ref={ref} onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="intro-title">
+      <div className="intro-card" tabIndex={-1} onClick={(e)=>e.stopPropagation()}>
+        <div className="intro-eyebrow">Pierwsza wersja • pomóżcie ją uzupełnić</div>
+        <h2 id="intro-title" className="intro-title">Drzewo rodu <span className="accent">Stalka</span></h2>
+        <p className="intro-lead">
+          To <strong>pierwsza wersja</strong> aplikacji. Część dat może być błędna, mogą zdarzyć się literówki,
+          a dane wielu osób są jeszcze niepełne. Bardzo chcielibyśmy uzupełnić je wspólnie -
+          im więcej zdjęć i informacji zbierzemy, tym bogatsze stanie się nasze drzewo.
+        </p>
+        <ul className="intro-asks">
+          <li>Widzisz <strong>błąd lub literówkę</strong> albo brakuje czyichś danych? Daj znać.</li>
+          <li>Nie pasuje Ci <strong>zdjęcie</strong> (Twoje lub bliskiej osoby)? Też napisz.</li>
+          <li>Masz <strong>nowe zdjęcia lub skany</strong>? Prześlij - każde się przyda.</li>
+        </ul>
+        {INTRO_GAPS.length > 0 && (
+          <div className="intro-gaps">
+            <div className="intro-gaps-title">Pary, od których „odchodzi" najwięcej braków:</div>
+            <div className="intro-gaps-sub">W nawiasie liczba osób bez zdjęcia lub danych w gałęzi danej pary - dotarcie do nich uzupełni najwięcej naraz.</div>
+            <ul className="intro-gaps-rank">
+              {INTRO_GAPS.map(g => (
+                <li key={g.label}><strong>{g.label}</strong> <span className="intro-gaps-n">{g.count}</span></li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <div className="intro-contact">
+          <div className="intro-contact-title">Poprawki, zdjęcia i skany prześlijcie do Krzysztofa Moska:</div>
+          <div className="intro-contact-row">WhatsApp: <strong>530 210 588</strong></div>
+          <div className="intro-contact-row">Zdjęcia i skany na e-mail: <strong>krzysztof@mosek.pl</strong></div>
+        </div>
+        <p className="intro-note">
+          Aplikację dostanie <strong>każdy chętny</strong> - niezależnie od tego, czy był na zjeździe, czy nie.
+          Zachęćcie proszę bliskich do podzielenia się zdjęciami i wspomnieniami. Po zebraniu poprawek
+          i nowych materiałów prześlemy <strong>drugą, docelową wersję</strong>.
+          <br /><br />
+          Nazwisko zapisujemy jako <em>Stalka</em> i <em>Stalko</em> - to ślad dawnego błędu urzędniczego, zachowany zgodnie ze źródłem.
+        </p>
+        <button className="intro-btn" onClick={onClose}>Zaczynamy</button>
+      </div>
+    </div>
+  );
+};
 
 // --- URL hash routing (deep links + Wstecz przeglądarki) ---
 const TAB_SLUGS = { tree: "drzewo", browse: "osoby", gallery: "galeria", cal: "kalendarz", tl: "os-czasu", stats: "statystyki" };
@@ -6245,53 +6487,7 @@ function App() {
   return (
     <>
       <a className="skip-link" href="#main-content">Przejdź do treści</a>
-      {showIntro && (
-        <div className="intro-overlay" onClick={dismissIntro} role="dialog" aria-modal="true" aria-labelledby="intro-title">
-          <div className="intro-card" onClick={(e)=>e.stopPropagation()}>
-            <div className="intro-eyebrow">Pierwsza wersja • pomóżcie ją uzupełnić</div>
-            <h2 id="intro-title" className="intro-title">Drzewo rodu <span className="accent">Stalka</span></h2>
-            <p className="intro-lead">
-              To <strong>pierwsza wersja</strong> aplikacji. Część dat może być błędna, mogą zdarzyć się literówki,
-              a dane wielu osób są jeszcze niepełne. Bardzo chcielibyśmy uzupełnić je wspólnie -
-              im więcej zdjęć i informacji zbierzemy, tym bogatsze stanie się nasze drzewo.
-            </p>
-            <ul className="intro-asks">
-              <li>Widzisz <strong>błąd lub literówkę</strong> albo brakuje czyichś danych? Daj znać.</li>
-              <li>Nie pasuje Ci <strong>zdjęcie</strong> (Twoje lub bliskiej osoby)? Też napisz.</li>
-              <li>Masz <strong>nowe zdjęcia lub skany</strong>? Prześlij - każde się przyda.</li>
-            </ul>
-            <div className="intro-gaps">
-              <div className="intro-gaps-title">Pary, od których „odchodzi" najwięcej braków:</div>
-              <div className="intro-gaps-sub">W nawiasie liczba osób bez zdjęcia lub danych w gałęzi danej pary - dotarcie do nich uzupełni najwięcej naraz.</div>
-              <ul className="intro-gaps-rank">
-                <li><strong>Ryszard + Teresa Stalko</strong> <span className="intro-gaps-n">23</span></li>
-                <li><strong>Czesław + Ewa Kłyś</strong> <span className="intro-gaps-n">13</span></li>
-                <li><strong>Jerzy + Jadwiga Janiccy</strong> <span className="intro-gaps-n">11</span></li>
-                <li><strong>Henryk + Irena Jastrzębscy</strong> <span className="intro-gaps-n">10</span></li>
-                <li><strong>Mirosław Wiszniewski + Bogumiła Jastrzębska</strong> <span className="intro-gaps-n">8</span></li>
-                <li><strong>Andrzej + Jadwiga Roganowscy</strong> <span className="intro-gaps-n">7</span></li>
-                <li><strong>Jarosław + Elżbieta Omelańczuk</strong> <span className="intro-gaps-n">6</span></li>
-                <li><strong>Stanisław + Teresa Kotynia</strong> <span className="intro-gaps-n">5</span></li>
-                <li><strong>Jan + Jolanta Biernaccy</strong> <span className="intro-gaps-n">5</span></li>
-                <li><strong>Henryk + Henryka Ciupa</strong> <span className="intro-gaps-n">4</span></li>
-              </ul>
-            </div>
-            <div className="intro-contact">
-              <div className="intro-contact-title">Poprawki, zdjęcia i skany prześlijcie do Krzysztofa Moska:</div>
-              <div className="intro-contact-row">WhatsApp: <strong>530 210 588</strong></div>
-              <div className="intro-contact-row">Zdjęcia i skany na e-mail: <strong>krzysztof@mosek.pl</strong></div>
-            </div>
-            <p className="intro-note">
-              Aplikację dostanie <strong>każdy chętny</strong> - niezależnie od tego, czy był na zjeździe, czy nie.
-              Zachęćcie proszę bliskich do podzielenia się zdjęciami i wspomnieniami. Po zebraniu poprawek
-              i nowych materiałów prześlemy <strong>drugą, docelową wersję</strong>.
-              <br /><br />
-              Nazwisko zapisujemy jako <em>Stalka</em> i <em>Stalko</em> - to ślad dawnego błędu urzędniczego, zachowany zgodnie ze źródłem.
-            </p>
-            <button className="intro-btn" onClick={dismissIntro}>Zaczynamy</button>
-          </div>
-        </div>
-      )}
+      {showIntro && <IntroOverlay onClose={dismissIntro}/>}
       <header className="app-header">
         <div className="app-header__inner">
           <div className="brand">
@@ -6306,12 +6502,15 @@ function App() {
           </div>
           <SearchBox value={query} setValue={setQuery} onPick={goTo}/>
         </div>
-        <nav className="tabs" role="tablist" aria-label="Sekcje albumu">
+        {/* Semantycznie to nawigacja najwyższego poziomu (zakładki mają własne
+            slugi w URL), nie wzorzec ARIA tabs - stąd nav + aria-current,
+            bez tablist/tab (które wymagałyby roving focus strzałkami). */}
+        <nav className="tabs" aria-label="Sekcje albumu">
           {tabs.map(t => {
             const Icon = t.icon;
             const active = tab === t.id;
             return (
-              <button key={t.id} role="tab" aria-selected={active} aria-current={active ? "page" : undefined}
+              <button key={t.id} aria-current={active ? "page" : undefined}
                       className={`tab ${active?"active":""}`} onClick={()=>setTab(t.id)}>
                 <Icon size={13}/>{t.label}
                 {t.count != null && <span className="count">{t.count}</span>}
@@ -6333,8 +6532,9 @@ function App() {
                 </span>
                 <div className="toolbar-spacer"/>
                 <div className="toolbar-group">
-                  <button className="toolbar-btn" onClick={()=>setZoom(z=>Math.max(0.4, +(z-0.1).toFixed(2)))} title="Pomniejsz" aria-label="Pomniejsz drzewo"><IconZoomOut size={13}/></button>
-                  <button className="toolbar-btn" onClick={()=>setZoom(z=>Math.min(2.5, +(z+0.1).toFixed(2)))} title="Powiększ" aria-label="Powiększ drzewo"><IconZoomIn size={13}/></button>
+                  <button className="toolbar-btn" onClick={()=>treeApiRef.current?.zoomBy(1/1.15)} title="Pomniejsz" aria-label="Pomniejsz drzewo"><IconZoomOut size={13}/></button>
+                  <button className="toolbar-btn" onClick={()=>treeApiRef.current?.zoomBy(1.15)} title="Powiększ" aria-label="Powiększ drzewo"><IconZoomIn size={13}/></button>
+                  <button className="toolbar-btn" onClick={()=>treeApiRef.current?.fit()} title="Dopasuj całe drzewo do okna" aria-label="Dopasuj całe drzewo do okna"><IconFit size={13}/></button>
                 </div>
                 <button className="zoom-readout" onClick={()=>treeApiRef.current?.reset()} title="Przywróć 100%" aria-label="Przywróć powiększenie do 100%">{Math.round(zoom*100)}%</button>
               </div>
@@ -6343,6 +6543,7 @@ function App() {
                 <div className="tree-hint">
                   <span className="dot"/>
                   Kliknij osobę, aby zobaczyć szczegóły
+                  <span className="hint-zoom">· Ctrl + kółko myszy powiększa</span>
                 </div>
               )}
             </div>
